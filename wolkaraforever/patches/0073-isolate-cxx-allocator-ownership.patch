@@ -130,3 +130,15 @@ diff --git a/tools/build_emulated_guest.sh b/tools/build_emulated_guest.sh
      # The builder's own Mac's public root certificates. They travel with every
      # artifact, the unsigned .ipa included, because an application that reads
      # macOS's system root store - a game validating Battle.net, for instance -
+diff --git a/tests/test_generic_build.py b/tests/test_generic_build.py
+--- a/tests/test_generic_build.py
++++ b/tests/test_generic_build.py
+@@ -55,7 +55,7 @@
+         expected = {'ak%s.dylib' % leaf for leaf in written()}
+         self.assertTrue(expected)
+         present = {path.name for path in (OUT / 'Frameworks').glob('*.dylib')}
+-        self.assertEqual(present, expected | {'libAKSupport.dylib'})
++        self.assertEqual(present, expected | {'libAKSupport.dylib', 'wkOwnedCxx.dylib'})
+ 
+     def test_no_library_map(self):
+         self.assertFalse((OUT / 'Guest/libraries.json').exists())
