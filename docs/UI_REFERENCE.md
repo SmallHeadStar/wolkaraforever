@@ -59,7 +59,7 @@ button that starts, installs or repairs the game.
 | **Game Edition: Forever** | Chooses which World of Warcraft edition the launcher manages. | Opens [Game Edition](#game-edition). Changing it never deletes the other edition's downloaded data. |
 | **Region / Locale: EU English** | The game's region and the language its text and audio are downloaded in. | Opens [Region and game language](#region-and-game-language). |
 | **App language: English** | The language of WolkaraForever's own labels. | Opens [App language](#app-language). It is a separate setting from the game's language. |
-| **Battle.net Login (Experimental): Off** | Whether a launch may open Battle.net's own sign-in page first, and whether one game password is kept on this device. | Tap to open the sheet: **Enable experimental login** (asks you to acknowledge the risk), **Disable experimental login**, **Sign in with the saved password** (only while a password is saved), **Forget the saved password** and **Clear sign-in data**. |
+| **Battle.net Login: Off** | Whether a launch may open Battle.net's own sign-in page first, and whether one game password is kept on this device. | Tap to open the sheet: **Enable browser login** (asks you to acknowledge the risk), **Disable browser login**, **Switch account** (when the selected game is ready), **Sign in with the saved password** (only while a password is saved), **Forget the saved password** and **Clear sign-in data**. |
 
 ### Add-On Manager card
 
@@ -171,8 +171,8 @@ WolkaraForever's own labels and messages, separate from the game's language.
 
 | Option | What it does |
 | --- | --- |
-| **English — System Default**, and the other supported languages | Draws the whole launcher in that language immediately. |
-| The one-time offer after the first German or French choice | **Also change game language…** changes the game's text and audio too; **Keep game language unchanged** leaves the game as it is. The offer appears once. |
+| **System Default**, **English**, **Deutsch**, **Français**, **简体中文** | Draws the whole launcher in that language immediately. |
+| The one-time offer after the first German, French or Simplified Chinese choice | **Also change game language…** changes the game's text and audio too; **Keep game language unchanged** leaves the game as it is. The offer appears once. |
 
 The game's language stays the [Region and game language](#region-and-game-language) setting, and the
 page says so.

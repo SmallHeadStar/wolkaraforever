@@ -108,21 +108,29 @@ int main(void) { @autoreleasepool {
     NSString *chinaDomain=Domain();
     SetValue(chinaDomain,@"CONNECTION_STRING",@"synthetic stale connection");
     SetValue(chinaDomain,@"GAME_ACCOUNT",@"synthetic stale account");
-    assert([TKBattleNetSession acceptTicket:chinaTicket region:@"cn" locale:@"zhCN"]);
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:chinaDomain clearAfter:30].count==3);
+    assert(![TKBattleNetSession acceptTicket:chinaTicket region:@"eu" locale:@"zhCN" product:@"wow"]);
+    assert([TKBattleNetSession acceptTicket:chinaTicket region:@"cn" locale:@"zhCN" product:@"wow"]);
+    assert(![TKBattleNetSession handOffForProduct:@"wowf" domain:chinaDomain clearAfter:30].count);
+    assert([[TKBattleNetSession handOffForProduct:@"wow" domain:chinaDomain clearAfter:30]
+        isEqualToArray:(@[@"-launcherlogin", @"-uid", @"wow"])]);
+    assert(![TKBattleNetSession handOffForProduct:@"wow" domain:chinaDomain clearAfter:30].count);
+    [TKBattleNetSession gameEnded];
+    assert(Empty(chinaDomain));
+    assert([TKBattleNetSession acceptTicket:chinaTicket region:@"cn" locale:@"zhCN" product:@"wowf"]);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:chinaDomain clearAfter:30].count==3);
     assert([Value(chinaDomain,@"REGION") isEqual:@"CN"] && [Value(chinaDomain,@"LOCALE") isEqual:@"zhCN"]);
     assert(!Value(chinaDomain,@"CONNECTION_STRING") && !Value(chinaDomain,@"GAME_ACCOUNT"));
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:chinaDomain clearAfter:30].count==0);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:chinaDomain clearAfter:30].count==0);
     [TKBattleNetSession gameEnded];
     assert(Empty(chinaDomain));
 
     // Traditional Chinese survives the entire TW handoff, including cleanup.
     NSString *taiwanTicket=@"TW-0123456789abcdef0123456789abcdef-123456789";
     NSString *taiwanDomain=Domain();
-    assert([TKBattleNetSession acceptTicket:taiwanTicket region:@"tw" locale:@"zhTW"]);
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:taiwanDomain clearAfter:30].count==3);
+    assert([TKBattleNetSession acceptTicket:taiwanTicket region:@"tw" locale:@"zhTW" product:@"wowf"]);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:taiwanDomain clearAfter:30].count==3);
     assert([Value(taiwanDomain,@"REGION") isEqual:@"TW"] && [Value(taiwanDomain,@"LOCALE") isEqual:@"zhTW"]);
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:taiwanDomain clearAfter:30].count==0);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:taiwanDomain clearAfter:30].count==0);
     [TKBattleNetSession gameEnded];
     assert(Empty(taiwanDomain));
 
@@ -151,31 +159,31 @@ int main(void) { @autoreleasepool {
 
     // Accepting a ticket stores nothing anywhere: it is held in memory only.
     NSDictionary *before=[NSUserDefaults.standardUserDefaults dictionaryRepresentation];
-    assert(![TKBattleNetSession acceptTicket:@"invalid" region:@"us" locale:@"enUS"]);
-    assert(![TKBattleNetSession acceptTicket:ticket region:@"zz" locale:@"enUS"]);
+    assert(![TKBattleNetSession acceptTicket:@"invalid" region:@"us" locale:@"enUS" product:@"wowf"]);
+    assert(![TKBattleNetSession acceptTicket:ticket region:@"zz" locale:@"enUS" product:@"wowf"]);
     assert(![TKBattleNetSession isReady]);
-    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS"]);
+    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS" product:@"wowf"]);
     assert([TKBattleNetSession isReady]);
     assert(![[NSUserDefaults.standardUserDefaults dictionaryRepresentation].description containsString:@"0123456789abcdef0123456789abcdef"]);
     (void)before;
     // Reading the arguments does not consume the ticket.
-    assert([[TKBattleNetSession argumentsForProfile:@"wow-forever"] isEqualToArray:(@[@"-launcherlogin",@"-uid",@"wowf"])]);
-    assert([TKBattleNetSession argumentsForProfile:@"another-app"].count==0);
+    assert([[TKBattleNetSession argumentsForProduct:@"wowf"] isEqualToArray:(@[@"-launcherlogin",@"-uid",@"wowf"])]);
+    assert([TKBattleNetSession argumentsForProduct:@"another-app"].count==0);
     assert([TKBattleNetSession isReady]);
     // Other profiles never receive or consume the ticket.
     domain=Domain();
-    assert([TKBattleNetSession handOffForProfile:@"another-app" domain:domain clearAfter:5].count==0);
+    assert([TKBattleNetSession handOffForProduct:@"another-app" domain:domain clearAfter:5].count==0);
     assert(Empty(domain) && [TKBattleNetSession isReady]);
 
     // Single use: handoff writes prefs once and forgets the ticket.
-    NSArray *args=[TKBattleNetSession handOffForProfile:@"wow-forever" domain:domain clearAfter:30];
+    NSArray *args=[TKBattleNetSession handOffForProduct:@"wowf" domain:domain clearAfter:30];
     assert([args isEqualToArray:(@[@"-launcherlogin",@"-uid",@"wowf"])]);
     // The handoff uses this process's user name, as the game does.
     assert([Value(domain,@"WEB_TOKEN") isEqual:TKBattleNetEncodeLaunchTicket(ticket,NSUserName()?:@"")]);
     assert([Value(domain,@"REGION") isEqual:@"US"] && [Value(domain,@"LOCALE") isEqual:@"enUS"]);
     assert(![TKBattleNetSession isReady]);
     NSString *second=Domain();
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:second clearAfter:30].count==0);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:second clearAfter:30].count==0);
     assert(Empty(second));
     // Game returned: everything goes, including keys the game adds.
     SetValue(domain,@"GAME_ACCOUNT",@"WoW1"); SetValue(domain,@"ACCOUNT_TS",@"1");
@@ -183,23 +191,23 @@ int main(void) { @autoreleasepool {
     assert(Empty(domain));
 
     // Deadline: prefs are removed even if the game never takes them.
-    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS"]);
+    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS" product:@"wowf"]);
     domain=Domain();
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:domain clearAfter:0.4].count==3);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:domain clearAfter:0.4].count==3);
     assert(!Empty(domain));
     assert(WaitUntil(^{ return Empty(domain); },5.0));
 
     // Consumed: once the game removes WEB_TOKEN, the rest (GAME_ACCOUNT/ACCOUNT_TS) follow.
-    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS"]);
+    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS" product:@"wowf"]);
     domain=Domain();
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:domain clearAfter:1.0].count==3);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:domain clearAfter:1.0].count==3);
     SetValue(domain,@"WEB_TOKEN",nil); SetValue(domain,@"GAME_ACCOUNT",@"WoW1"); SetValue(domain,@"ACCOUNT_TS",@"1");
     assert(WaitUntil(^{ return Empty(domain); },5.0));
 
     // A new sign-in or clear discards a pending handoff and its prefs.
-    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS"]);
+    assert([TKBattleNetSession acceptTicket:ticket region:@"us" locale:@"enUS" product:@"wowf"]);
     domain=Domain();
-    assert([TKBattleNetSession handOffForProfile:@"wow-forever" domain:domain clearAfter:30].count==3);
+    assert([TKBattleNetSession handOffForProduct:@"wowf" domain:domain clearAfter:30].count==3);
     [TKBattleNetSession clear];
     assert(Empty(domain) && ![TKBattleNetSession isReady]);
     puts("PASS Battle.net callback, wire format, memory-only ticket, single-use handoff and launch-pref cleanup");

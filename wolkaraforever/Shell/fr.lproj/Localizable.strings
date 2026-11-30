@@ -866,15 +866,16 @@
 "chat.composer.destination.command" = "Commande, par exemple /say";
 
 /* ---- Connexion Battle.net expérimentale ---- */
-"login.row" = "Connexion Battle.net (expérimentale) : %@";
+"login.row" = "Connexion Battle.net : %@";
 "login.status.off" = "Désactivée";
 "login.status.on" = "Activée";
-"login.title" = "Connexion Battle.net (expérimentale)";
-"login.explanation" = "Fonction de compatibilité expérimentale. Le navigateur intégré mémorise la connexion Battle.net sur cet appareil et obtient un nouveau résultat à usage unique à chaque lancement. Effacer les données de connexion supprime la session web enregistrée. Safari utilise une session distincte et nécessite toujours un retour manuel.";
-"login.enable" = "Activer la connexion expérimentale";
-"login.disable" = "Désactiver la connexion expérimentale";
+"login.title" = "Connexion Battle.net";
+"login.explanation" = "Le navigateur intégré mémorise la connexion Battle.net sur cet appareil et obtient un nouveau résultat à usage unique à chaque lancement. Effacer les données de connexion supprime la session web enregistrée. Safari utilise une session distincte et nécessite toujours un retour manuel. Changer de compte efface la session intégrée et le mot de passe de jeu enregistré avant d’ouvrir Battle.net.";
+"login.enable" = "Activer la connexion web";
+"login.disable" = "Désactiver la connexion web";
 "login.clear" = "Effacer les données de connexion";
-"login.enable.title" = "Activer la connexion expérimentale ?";
+"login.switchAccount" = "Changer de compte";
+"login.enable.title" = "Activer la connexion web ?";
 "login.enable.message" = "Le navigateur intégré conserve sa session web sur cet appareil pour les prochains lancements, sans copier d’adresse Safari. Battle.net peut encore demander une vérification. Les tickets de lancement restent à usage unique. Effacer les données de connexion supprime la session enregistrée.";
 "login.enable.confirm" = "Je comprends — activer";
 "login.cleared.title" = "Données de connexion effacées";
@@ -920,3 +921,8 @@
 "login.returnError.missing" = "Cette adresse ne contient aucun résultat de connexion ST. Terminez la connexion et copiez l’adresse finale complète.";
 "login.returnError.duplicate" = "Cette adresse contient plusieurs résultats de connexion. Copiez à nouveau l’adresse finale.";
 "login.returnError.format" = "Le résultat de connexion utilise un format non pris en charge. Reconnectez-vous. Si cela se reproduit, signalez ce message sans partager l’adresse.";
+
+"edition.wow_classic_era" = "Classic Era";
+"edition.wow_classic" = "WoW Classic";
+"edition.wow" = "Version actuelle";
+"edition.wow_beta" = "Version actuelle · Bêta";

@@ -9,6 +9,7 @@
 
 @implementation TKBattleNetBrowser {
     NSString *_region;
+    NSString *_product;
     NSString *_locale;
     WKWebView *_web;
     BOOL _finished;
@@ -40,9 +41,10 @@
                               modifiedSince:NSDate.distantPast completionHandler:completion];
 }
 
-- (instancetype)initWithRegion:(NSString *)region locale:(NSString *)locale {
+- (instancetype)initWithRegion:(NSString *)region locale:(NSString *)locale product:(NSString *)product {
     if ((self=[super init])) {
         _region=[region.lowercaseString copy];
+        _product=[product copy];
         _locale=[locale copy];
         _loginURL=TKBattleNetLoginURL(region);
     }
@@ -131,7 +133,7 @@
         // A rejected navigation must never become an accepted failure callback.
         _trustedMainNavigation=NO;
         decisionHandler(WKNavigationActionPolicyCancel);
-        if (trusted) [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale]];
+        if (trusted) [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale product:_product]];
         else WKLog("battle-login", @"callback refused: untrusted source");
         return;
     }
@@ -166,7 +168,7 @@
     if (_finished || _externalLoginActive || !_trustedMainNavigation || !navigation || navigation!=_navigation) return NO;
     NSString *ticket=TKBattleNetCallbackTicket(url);
     if (!ticket) return NO;
-    [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale]];
+    [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale product:_product]];
     return YES;
 }
 
@@ -274,7 +276,7 @@
         return;
     }
     WKLog("battle-login", @"browser return received: validated address");
-    [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale]];
+    [self finish:[TKBattleNetSession acceptTicket:ticket region:_region locale:_locale product:_product]];
 }
 
 - (void)dealloc { [_deadline invalidate]; }

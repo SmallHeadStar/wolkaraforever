@@ -59,9 +59,8 @@ override or external VPN endpoint. It transports requests to the on-device devel
 service that prepares memory before the game starts.
 
 For China, choose **Game Settings Manager → Region / Locale → China / zhCN** and use
-[the in-app Battle.net login](USING_WOLKARAFOREVER.md#experimental-battlenet-login).
-The game and bundled add-on can use Chinese; launcher labels remain English, German
-or French. See [iPhone setup](IPHONE.md) or the [Chinese guide](../README.zh-CN.md).
+[the in-app Battle.net login](USING_WOLKARAFOREVER.md#battlenet-login).
+Select **简体中文** under **App language** to use Simplified Chinese in the launcher. See [iPhone setup](IPHONE.md) or the [Chinese guide](../README.zh-CN.md).
 
 ## Update or recover
 

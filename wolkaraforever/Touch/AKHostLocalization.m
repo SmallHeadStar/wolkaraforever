@@ -39,12 +39,18 @@ static NSDictionary<NSString *, NSString *> *AKStandaloneTable(NSString *code) {
 
 static NSString *AKStandaloneLanguageCode(void) {
     NSString *stored = [NSUserDefaults.standardUserDefaults stringForKey:AKAppLanguageDefaultsKey];
+    if ([stored isEqual:@"zh-Hans"]) return @"zh-Hans";
     if ([stored isEqual:@"de"]) return @"de";
     if ([stored isEqual:@"fr"]) return @"fr";
     if ([stored isEqual:@"en"]) return @"en";
     for (NSString *identifier in NSLocale.preferredLanguages) {
         NSString *primary = [[identifier stringByReplacingOccurrencesOfString:@"_" withString:@"-"]
             componentsSeparatedByString:@"-"].firstObject.lowercaseString;
+        if ([primary isEqual:@"zh"]) {
+            NSString *variant = [NSBundle preferredLocalizationsFromArray:@[@"zh-Hans", @"zh-Hant"]
+                                                          forPreferences:@[identifier]].firstObject;
+            if ([variant isEqual:@"zh-Hans"]) return variant;
+        }
         if ([primary isEqual:@"de"]) return @"de";
         if ([primary isEqual:@"fr"]) return @"fr";
         if ([primary isEqual:@"en"]) return @"en";

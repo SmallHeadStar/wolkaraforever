@@ -865,15 +865,16 @@
 "chat.composer.destination.command" = "Command, for example /say";
 
 /* ---- Experimental Battle.net Login ---- */
-"login.row" = "Battle.net Login (Experimental): %@";
+"login.row" = "Battle.net Login: %@";
 "login.status.off" = "Off";
 "login.status.on" = "On";
-"login.title" = "Battle.net Login (Experimental)";
-"login.explanation" = "Experimental compatibility feature. The in-app browser remembers Battle.net sign-in on this device and gets a fresh one-use launch result each time. Clear sign-in data removes the saved web session. Safari has a separate session and still needs a manual return.";
-"login.enable" = "Enable experimental login";
-"login.disable" = "Disable experimental login";
+"login.title" = "Battle.net Login";
+"login.explanation" = "The in-app browser remembers Battle.net sign-in on this device and gets a fresh one-use launch result each time. Clear sign-in data removes the saved web session. Safari has a separate session and still needs a manual return. Switch account clears the in-app session and any saved game password before opening Battle.net.";
+"login.enable" = "Enable browser login";
+"login.disable" = "Disable browser login";
 "login.clear" = "Clear sign-in data";
-"login.enable.title" = "Enable experimental login?";
+"login.switchAccount" = "Switch account";
+"login.enable.title" = "Enable browser login?";
 "login.enable.message" = "The in-app browser keeps its website session on this device so future launches can sign in again without copying a Safari address. Battle.net may still require verification. Launch tickets remain single-use. Clear sign-in data removes the saved session.";
 "login.enable.confirm" = "I understand — enable";
 "login.cleared.title" = "Sign-in data cleared";
@@ -919,3 +920,8 @@
 "login.returnError.missing" = "This address has no ST sign-in result. Finish signing in and copy the complete final address.";
 "login.returnError.duplicate" = "This address contains more than one sign-in result. Copy the final address again.";
 "login.returnError.format" = "The sign-in result has an unsupported format. Sign in again. If this repeats, report this message without sharing the address.";
+
+"edition.wow_classic_era" = "Classic Era";
+"edition.wow_classic" = "Classic";
+"edition.wow" = "Retail";
+"edition.wow_beta" = "Retail · Beta";

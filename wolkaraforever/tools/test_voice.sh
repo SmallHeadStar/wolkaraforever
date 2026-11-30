@@ -29,7 +29,7 @@ mkdir -p "$APP"
 # The app's own language tables, in the layout the app has them: the settings and test pages are
 # drawn through the same service as the rest of the app, and a fixture without the tables would be
 # testing the service's last resort instead of its copy.
-for LANGUAGE in en de; do
+for LANGUAGE in en de zh-Hans; do
     mkdir -p "$APP/$LANGUAGE.lproj"
     cp "launcher/App/$LANGUAGE.lproj/Localizable.strings" "$APP/$LANGUAGE.lproj/"
 done

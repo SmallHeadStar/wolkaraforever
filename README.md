@@ -68,7 +68,7 @@ the unsigned External JIT package. If you would rather sideload a package than b
 Read [Use WolkaraForever](docs/USING_WOLKARAFOREVER.md) and [iPhone use](docs/IPHONE.md) for procedures.
 Update **WolkaraRoue (bundled)** to `1.0.5-cn.7` through **Install Addons (Curse & Direct)**
 after exiting the game. An app update does not replace an already installed add-on.
-The launcher remains English, German or French; game and add-on languages are separate.
+Choose **Game Settings Manager → App language → 简体中文** for the Simplified Chinese launcher. Game and add-on languages are set separately.
 When something breaks, [Send us a log](docs/SENDING_LOGS.md) — it takes a few taps on the
 iPad and needs no computer.
 Report fork-specific problems in [this fork's issues](https://github.com/icechriszen/wolkaraforever/issues).

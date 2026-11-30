@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 TABLES = {
     "en": ROOT / "wolkaraforever/Shell/en.lproj/Localizable.strings",
     "de": ROOT / "wolkaraforever/Shell/de.lproj/Localizable.strings",
+    "zh-Hans": ROOT / "wolkaraforever/Shell/zh-Hans.lproj/Localizable.strings",
     "fr": ROOT / "wolkaraforever/Shell/fr.lproj/Localizable.strings",
 }
 # Where product code lives.  platform/ is upstream's and is checked byte-for-byte by

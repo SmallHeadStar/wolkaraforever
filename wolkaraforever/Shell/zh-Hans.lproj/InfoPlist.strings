@@ -1,0 +1,3 @@
+"NSFaceIDUsageDescription" = "WolkaraForever 使用面容 ID 解锁你保存在本机的游戏密码。";
+"NSMicrophoneUsageDescription" = "允许《魔兽世界》使用麦克风进行游戏内语音聊天。";
+"NSSpeechRecognitionUsageDescription" = "在本机将语音转换为文字，供游戏内输入使用。";
