@@ -1,15 +1,16 @@
-# WolkaraForever 国服 / iPhone 使用说明
+# WolkaraForever 国服指南（iPad 和 iPhone）
 
 [English](README.md) · [完整文档索引](docs/README.md) · [实测记录](COMPATIBILITY.md)
 
 本仓库是 [icechriszen/wolkaraforever](https://github.com/icechriszen/wolkaraforever)，
 默认上游为 [jklock/wolkaraforever](https://github.com/jklock/wolkaraforever)。
-默认 `main` 分支已整合本地验证的国服 / iPhone 修改及使用文档。
-本次合并不代表新发行版或 IPA 发布；实机验证范围和待验证项目见下文。
+简体中文启动器与国服正式服账号切换功能随源码提交 `043aeba` 提供。合并进度见 [PR #4](https://github.com/icechriszen/wolkaraforever/pull/4)。
 
 ## 已验证范围
 
-截至 2026-11-23，使用 iPhone 17、iOS 27.2.1、付费开发者的 Developer service
+**iPad 正式服（2026-11-30）**：iPad Pro 12.9 英寸（第六代）、iPadOS 27.3、Developer service。覆盖安装后，首页自动显示简体中文，识别出国服正式服 12.1.5.70961，显示“可以开始游戏”。安装前后核对了 1,947 个游戏文件（含 126 个 CASC 归档），路径、大小和修改时间一致。此次验收到启动器就绪。
+
+**iPhone Forever（2026-11-23）**：使用 iPhone 17、iOS 27.2.1、付费开发者的 Developer service
 模式和国服 Forever 1.60.1.71037，已完成人工操作验证：
 
 - 国服与简体中文客户端、应用内网页登录、复用有效的网站会话及自动启动。
@@ -26,13 +27,15 @@
 
 需要 Apple 芯片 Mac、Xcode 及命令行工具、XcodeGen、Python 3、已生效的付费
 Apple Developer 团队，以及开启开发者模式并信任 Mac 的 iPhone / iPad。
-手机上为游戏和更新预留约 70 GB；源码和构建可以放在外置 SSD 上。
+Forever 建议预留约 70 GB。国服正式服占用更大：上述 iPad 上仅 126 个数据归档就约占 124.9 GiB，还需为其他游戏文件和更新留出空间。源码和构建可以放在外置 SSD 上。
 
 ```sh
 git clone https://github.com/icechriszen/wolkaraforever.git
 cd wolkaraforever
 cp local.env.example local.env
 ```
+
+如需安装本指南中的简中版本，在 PR #4 合入前，先在源码目录执行 `git switch cn-retail-web-login`；合入后使用包含 `043aeba` 对应改动的 `main`。
 
 先编辑私有 `local.env`：填写自己的开发者团队、唯一 Bundle ID 和 Keychain group，
 保留 `TOLKARA_MODE=developer-service`。随后运行：
@@ -61,23 +64,18 @@ Xcode 应显示已生效的付费团队；仅有 **Personal Team** 不是本指�
 
 ## 国服下载与网页登录
 
-1. 在 **Game Settings Manager → Region / Locale** 选 China / `cn` 和简体中文 / `zhCN`。
-2. 下载或继续现有客户端，等启动器就绪后点 **Play**。
-3. 新配置在 **Battle.net Login** 启用网页登录，自行完成官方网页的登录与验证。Forever 和国服 Retail 都可使用。已安装的游戏显示 Play 后，可在同一菜单点 **Switch account** 切换账号，原有客户端数据会保留。
-4. 优先在应用内完成登录。有效的网站会话会保留，但每次启动仍取得新的单次票据，网站也可能要求重新验证。
+1. 在首页 **游戏设置 → 游戏版本** 选 **正式服**（Retail）或 **Forever**。再到 **地区与语言**，分别选择 **中国大陆** 和 **简体中文**。已导入国服正式服客户端时，先核对首页显示 **正式服**、**CN 简体中文** 和已安装版本。校验通过后会显示 **进入游戏**。
+2. 打开 **游戏设置 → 战网登录 → 启用网页登录**。回到首页点 **进入游戏**，在应用内的战网页面完成登录和验证。网页登录状态有效时，下次启动可以复用会话，每次启动仍会取得新的单次凭据。
+3. **换账号**：当游戏已就绪且网页登录已开启时，点 **游戏设置 → 战网登录 → 切换账号**，在随后打开的战网页面登录另一个账号。这会清除内置网页会话、待用启动凭据及本机通过此功能保存的游戏密码。已下载的客户端、游戏设置和插件会保留。
 
-Safari 会话不会导入应用内浏览器。内置页面无法完成时才用 **Safari fallback…**。
-Safari 最后提示无法打开 localhost 时，把最终地址粘贴到 Wolkara 的遮蔽输入框，
-点 **Continue**。地址仅在应用内使用，不要放进聊天、Issue 或日志。
-**Clear sign-in data** 会清除应用内网站会话及相关保存项。
+如果应用内网页无法完成登录，点 **改用 Safari 登录…**。登录后若 Safari 提示无法打开 `localhost`，复制地址栏中的完整最终地址，回到 Wolkara 的遮蔽输入框粘贴并点 **继续**。该地址含一次性登录凭据，请只粘贴到应用内。Safari 的登录状态独立；**清除登录数据** 作用于 Wolkara 保存的会话和凭据。
 
 一个应用内的游戏目录不按区域隔离。现有国服客户端不要直接切成台服做对照；
 TW / `zhTW` 已实现选项，但完整对照需另一个独立安装和对应账号资格。
 
 ## 插件、标准布局与手柄
 
-退出游戏后，在首页向上滑动，点 **Install Addons (Curse & Direct)**。
-在 **My Add-ons** 更新 **WolkaraRoue (bundled)** 到 **1.0.5-cn.7**。
+退出游戏后，在首页 **插件管理 → 安装插件（CurseForge 或直接导入）→ 我的插件** 找到 **WolkaraRoue（内置）**，点 **更新**（首次使用点 **安装**），确认版本为 **1.0.5-cn.7**。
 应用升级不会自动替换已安装插件；内置包更新不会覆盖账号的 SavedVariables。
 
 | 需要调整的内容 | 操作 |
@@ -86,7 +84,7 @@ TW / `zhTW` 已实现选项，但完整对照需另一个独立安装和对应�
 | 插件中文 | Language 选简体中文，或在 zhCN 客户端选 Follow game；保存并关闭设置 |
 | 顶部快捷按钮 | `/mobile` → 技能轮盘 → 快捷按钮 → 开启 |
 | 移动摇杆没有显示 | 展开底部工具栏，点手柄图标；轮盘负责技能，移动由原生摇杆提供 |
-| 外置手柄按键失效 | 在启动器 **UI Manager** 检查 **Gamepad UI**；此开关与触屏显示切换分开 |
+| 外置手柄按键失效 | 在启动器 **界面管理** 检查 **手柄界面**；此开关与触屏显示切换分开 |
 | 左轮加号点不到 | 检查聊天栏是否覆盖轮盘；用 `/mobile edit` 移开后完成编辑 |
 
 启动器界面模式和插件的 **Standard / Duo** 是不同设置；标准轮盘不需要改成 Duo。
@@ -94,16 +92,16 @@ TW / `zhTW` 已实现选项，但完整对照需另一个独立安装和对应�
 正常退出、拔下手柄后再启动，两者恢复，中文、技能和原布局保留。
 运行中插拔不会立即改变本轮模式。
 
-固定紧凑摇杆的位置会在 **Play** 时同步给标准轮盘用于避让。
+固定紧凑摇杆的位置会在点 **进入游戏** 时同步给标准轮盘用于避让。
 改动摇杆位置后需重新启动游戏；浮动摇杆和 Duo 不属于此次标准布局验证范围。
 
 ## 恢复默认设置
 
-- 原生摇杆与工具栏：底部工具栏 → 齿轮 → **Reset to defaults** → **Done**。
+- 原生摇杆与工具栏：底部工具栏 → 齿轮 → **恢复默认设置** → **完成**。
 - 只调整插件位置：`/mobile edit`，移动后完成；也可用插件的 **Reset positions**。
 - 插件默认配置：`/mobile reset`，然后按需 `/reload`。普通轮盘和自由按钮技能保留，
   其他插件设置恢复默认。zhCN 客户端默认跟随游戏，中文包仍在。
-- 启动器 **Reset to Default Wow UI Configuration** 针对游戏图形与显示配置，不是插件恢复按钮。
+- 启动器 **界面管理 → 恢复魔兽世界默认界面设置** 针对游戏图形与显示配置，不是插件恢复按钮。
 
 升级不需要重置布局。游戏分辨率通过官方图形选项调整；上述触控修复不会强行替换分辨率。
 

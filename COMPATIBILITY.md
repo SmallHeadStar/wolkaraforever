@@ -1,13 +1,13 @@
 # Compatibility and support boundary
 
-> Reviewed: 2026-11-24 · Source behavior: `0a38398`
+> Launcher and CN Retail documentation updated 2026-12-02 for source `043aeba`.
 
 WolkaraForever is a source-built project for an iPad or iPhone that you own and configure with your own Apple Developer account. The supported integrated route requires Developer Mode, current Xcode tooling, and an execution path that can prepare executable memory.
 
 ## Current fork status
 
 The default `main` branch integrates the CN/iPhone work and refreshed documentation.
-The latest installed runtime fix remains `b535ee4`, with phone-tested source snapshot
+The iPhone Chinese chat runtime fix is `b535ee4`, with phone-tested source snapshot
 `0a38398` and add-on `1.0.5-cn.7`. The later `85d500f` integration retains those runtime,
 login and add-on sources and adds existing main-line diagnostic logging and reference
 documentation. No new release tag or general device-support claim is implied.
@@ -28,6 +28,17 @@ The sections below are dated investigation records: a failed earlier candidate i
 historical evidence, not the status of a later fix. In particular, early Lua/code
 permission observations do not establish a general JIT remedy or an official option
 to disable it. The final Chinese-chat before/after evidence is in the last investigation.
+
+## iPad CN Retail launcher check
+
+On 2026-11-30 the Simplified Chinese launcher (source snapshot `043aeba`) was installed over the existing app on an iPad Pro 12.9-inch (6th generation), iPadOS 27.3, using Developer service.
+
+| Check | Observed result |
+| --- | --- |
+| Launcher language | System Default resolved to `zh-Hans`. The home screen displayed **应用语言：简体中文 — 跟随系统**. |
+| Imported game | CN Retail 12.1.5.70961 was detected with **正式服**, **CN 简体中文**, **战网登录：开启** and **可以开始游戏**. |
+| Data preservation | All 1,947 game files matched by relative path, size and modification time before and after installation. The 126 CASC data archives accounted for approximately 124.9 GiB. |
+| Scope | This installation check ended at the launcher. An earlier Retail gameplay test entered the world and allowed movement, then returned to the Home Screen after several minutes. Long-session stability and a two-account sign-in on this iPad remain unverified. |
 
 ## Main integration checks: 2026-11-24
 
@@ -105,7 +116,7 @@ WolkaraForever does not promise universal device, iOS-version, controller, netwo
 
 **Battle.net Login** is an opt-in compatibility path, not a supported replacement for normal in-game login. The in-app browser keeps an isolated website session across launches; Clear sign-in data removes it. Each launch result is single-use and transient. The feature may stop working without notice. Use it at your own risk.
 
-**Login and the system roots.** The game validates Battle.net's certificate against macOS's system root certificates, which every artifact this project's toolchain builds supplies. An app installed by another route, or built without them, cannot log in in any execution mode: the client answers `BLZ51900003` with the experimental login on and off. [Use WolkaraForever on iPhone](docs/IPHONE.md) says how to check a build.
+**Login and the system roots.** The game validates Battle.net's certificate against macOS's system root certificates, which every artifact this project's toolchain builds supplies. An app installed by another route, or built without them, cannot log in in any execution mode: the client answers `BLZ51900003` with browser login on and off. [Use WolkaraForever on iPhone](docs/IPHONE.md) says how to check a build.
 
 ## Physical validation: iPhone 17, 2026-11-22
 

@@ -1,6 +1,6 @@
 # Install WolkaraForever
 
-> Reviewed: 2026-11-24 · Source behavior: `0a38398`
+> Launcher and CN Retail documentation updated 2026-12-02 for source `043aeba`.
 
 Install WolkaraForever from source on an iPad or iPhone. This guide uses the supported Developer-service route; [Build and run WolkaraForever](BUILDING.md) covers the other execution modes and the build itself.
 
@@ -12,6 +12,7 @@ Install WolkaraForever from source on an iPad or iPhone. This guide uses the sup
 - Paid Apple Developer membership.
 - Unlocked iPad or iPhone in Developer Mode that trusts your Mac.
 - About 70 GB free for the Forever game data and its updates (the launcher also keeps a 1 GB reserve).
+- For CN Retail, the measured data archives alone occupied about 124.9 GiB. Allow additional space for the rest of the client and updates. [iPad storage measurement](../COMPATIBILITY.md#ipad-cn-retail-launcher-check)
 - Your own eligible game account and game data.
 
 ## Configure the build
@@ -21,6 +22,8 @@ Install WolkaraForever from source on an iPad or iPhone. This guide uses the sup
    ```sh
    git clone https://github.com/icechriszen/wolkaraforever.git
    cd wolkaraforever
+   # For the Simplified Chinese launcher while PR #4 is open:
+   git switch cn-retail-web-login
    cp local.env.example local.env
    ```
 
