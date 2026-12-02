@@ -6,10 +6,7 @@
 // language: it decides the language of every label WolkaraForever draws. A player can
 // read the launcher in German while playing the English client, and the other way round.
 //
-// The choice has three settings: English, German, and System Default. System Default is
-// resolved here, once, from the iPad's own preferred-language list, and only German is
-// ever a match: anything else falls back to English, because English is the one language
-// every build has complete. Nothing in the app resolves the language for itself.
+// System Default follows the first supported device language and falls back to English.
 //
 // This class is deliberately tiny and Foundation-only:
 //
@@ -20,8 +17,8 @@
 //   - it posts WKLocalizationDidChangeNotification so a screen that is already up can
 //     redraw in the new language instead of waiting for a relaunch.
 //
-// The strings themselves are the app's own resources: en.lproj/Localizable.strings and
-// de.lproj/Localizable.strings beside this file. Keys are namespaced by the screen or
+// The strings themselves are the app's own resources: the Localizable.strings tables in
+// the language-specific .lproj directories beside this file. Keys are namespaced by the screen or
 // subsystem that owns them ("home.play", "addons.install", "overlay.thermal.serious"),
 // and a key that is missing falls back to English, then to a readable form of its own
 // last component. A raw key is never shown: that is asserted by the launcher fixture and
@@ -36,6 +33,7 @@ typedef NS_ENUM(NSInteger, WKAppLanguage) {
     WKAppLanguageEnglish,
     WKAppLanguageGerman,
     WKAppLanguageFrench,
+    WKAppLanguageSimplifiedChinese,
 };
 
 /// Posted when the app-language setting changes, on the thread that changed it. The
@@ -59,7 +57,7 @@ extern NSString *const WKAppLanguageDefaultsKey;
 /// The language actually in use: never WKAppLanguageSystem. This is what every label,
 /// every accessibility string and every date in the app is drawn in.
 @property (nonatomic, readonly) WKAppLanguage resolvedLanguage;
-/// @"en" or @"de", the resolved language's resource folder and BCP-47-ish tag.
+/// The resolved language’s resource folder and BCP-47 tag.
 @property (nonatomic, readonly, copy) NSString *languageCode;
 /// A locale for the resolved language, so a date, a byte count or a version number is
 /// formatted the way that language writes it rather than the way the iPad is set to.
@@ -67,19 +65,18 @@ extern NSString *const WKAppLanguageDefaultsKey;
 
 /// The resolved language's name, written in that language: "English", "Deutsch".
 @property (nonatomic, readonly, copy) NSString *resolvedLanguageName;
+/// The language that choosing System Default would use.
+@property (nonatomic, readonly, copy) NSString *systemLanguageName;
 /// The setting as the row shows it: the resolved language's own name for English and
 /// German, and the translated "System Default" when the setting follows the iPad.
 @property (nonatomic, readonly, copy) NSString *settingDisplayName;
 
 #pragma mark - Resolution
 
-/// What a setting resolves to for a given preferred-language list. The first entry that
-/// is a language this app has strings for wins; anything else is skipped, so a list of
-/// French then German is German, and a list of English then German is English. A setting
-/// of English or German ignores the list.
+/// System Default uses the first supported preferred language. An explicit choice takes precedence.
 + (WKAppLanguage)resolveLanguage:(WKAppLanguage)language
            fromPreferredLanguages:(nullable NSArray<NSString *> *)languages;
-/// The BCP-47 code of a language this app ships. Only en and de are matching.
+/// The BCP-47 code of a language this app ships. Returns nil for unsupported identifiers.
 + (nullable NSString *)matchedCodeForLanguageIdentifier:(NSString *)identifier;
 + (NSString *)codeForLanguage:(WKAppLanguage)language;
 /// A language's name written in itself: "English", "Deutsch", "Français".

@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly) UILabel *startupStatusLabel;
 @property(nonatomic, readonly) TKLaunchProgressView *launchProgress;
 @property(nonatomic, readonly) UIButton *diagnosticsButton;
+// Identifies the exact manifest-verified game selected for browser login.
+- (nullable NSString *)browserLoginProductForApp:(TKApp *)app;
 - (void)beginStartup;
 - (void)finishStartupWithMessage:(NSString *)message failed:(BOOL)failed;
 // The guest's own window is on screen: the session is running, not loading.

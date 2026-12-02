@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/assets/wolkaraforever-logo.png" width="360" alt="WolkaraForever"></p>
 
-# WolkaraForever — CN / iPhone fork
+# WolkaraForever — China region on iPad and iPhone
 
-> Reviewed: 2026-11-24 · Validated runtime: `b535ee4` · Bundled add-on: `1.0.5-cn.7`
+> Launcher: `043aeba` · iPhone chat fix: `b535ee4` · Bundled add-on: `1.0.5-cn.7`
 
 [简体中文与安装说明](README.zh-CN.md) · [User guide](docs/README.md) · [Validation record](COMPATIBILITY.md)
 
@@ -10,16 +10,15 @@ Run World of Warcraft Forever locally on an iPad or iPhone with a source-built W
 
 This is [icechriszen's fork](https://github.com/icechriszen/wolkaraforever), based on
 [jklock/wolkaraforever](https://github.com/jklock/wolkaraforever) as its primary upstream.
-The default `main` branch integrates the locally validated CN/iPhone changes and
-this documentation. No new release tag or prebuilt IPA is implied; the recorded
-iPhone results and remaining validation limits are listed below.
+The Simplified Chinese launcher and CN Retail account switching were tested from source snapshot `043aeba`. See [PR #4](https://github.com/icechriszen/wolkaraforever/pull/4) for its integration status.
 
 ## Changes in this fork
 
 | Area | Changes |
 | --- | --- |
 | China client | CN region, zhCN game locale, official regional download metadata and CDN support |
-| Battle.net login | In-app China web login, remembered website session and validated Safari return fallback |
+| Launcher language | Select Simplified Chinese or follow the device language. The game download and add-on have separate language settings. |
+| Battle.net login | In-app sign-in and account switching for Forever and CN Retail, with a dedicated web session and a Safari fallback |
 | Runtime | Scoped C++ allocator ownership, anonymous-map hint handling and local event-monitor registration fixes |
 | Touch UI | Chinese WolkaraRoue, Standard layout fixes, wheel/stick spacing, wheel gesture ownership and working empty slots |
 | Controller | At Play, an attached controller suppresses WolkaraRoue and the bottom touch toolbar; the next controller-free launch restores them |
@@ -31,15 +30,20 @@ delivery. Required simulator runs and extended stability remain unverified.
 TW/zhTW is selectable but has no completed TW client comparison. See
 [Compatibility](COMPATIBILITY.md) for the exact scope and historical results.
 
+On an iPad Pro 12.9-inch (6th generation) running iPadOS 27.3, the updated launcher followed the system language and showed **Ready to play** for the imported CN Retail 12.1.5.70961 client. [iPad validation details](COMPATIBILITY.md#ipad-cn-retail-launcher-check)
+
 ## Before you begin
 
 You need an Apple-silicon Mac, current Xcode and command-line tools, XcodeGen, Python 3, a paid Apple Developer membership, and an unlocked device in Developer Mode. Reserve about 70 GB for Forever. An Intel Mac runs the same commands and is warned about, not refused, but the documented path and the device builds are arm64.
 
 ## Install from source
 
+While PR #4 is open, select its branch after cloning as shown below. After merge, build from the updated `main` instead.
+
 ```sh
 git clone https://github.com/icechriszen/wolkaraforever.git
 cd wolkaraforever
+git switch cn-retail-web-login
 cp local.env.example local.env
 # Fill in your own team and unique bundle ID before continuing.
 wolkaraforever/tools/install_prerequisites.sh --check
@@ -62,13 +66,12 @@ the unsigned External JIT package. If you would rather sideload a package than b
 - Use touch, keyboard, controller, and optional dictation input.
 - Cap the frame rate and dim an idle session with Battery Saver, and keep the game's sound without
   loading iOS's audio device layer into it.
-- Keep one game password on the device, behind Face ID, for the opt-in experimental Battle.net
-  login.
+- Use a locally saved game password with Face ID in Forever, or choose **Switch account** in the web login sheet for Forever or CN Retail.
 
 Read [Use WolkaraForever](docs/USING_WOLKARAFOREVER.md) and [iPhone use](docs/IPHONE.md) for procedures.
 Update **WolkaraRoue (bundled)** to `1.0.5-cn.7` through **Install Addons (Curse & Direct)**
 after exiting the game. An app update does not replace an already installed add-on.
-The launcher remains English, German or French; game and add-on languages are separate.
+Choose **Game Settings Manager → App language → 简体中文** for the Simplified Chinese launcher. Game and add-on languages are set separately.
 When something breaks, [Send us a log](docs/SENDING_LOGS.md) — it takes a few taps on the
 iPad and needs no computer.
 Report fork-specific problems in [this fork's issues](https://github.com/icechriszen/wolkaraforever/issues).

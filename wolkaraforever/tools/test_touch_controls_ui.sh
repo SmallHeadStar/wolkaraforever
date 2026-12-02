@@ -20,7 +20,7 @@ mkdir -p "$APP"
 # WolkaraForever's own interface even though they are compiled into a compatibility library, so
 # their fixture gets the same resources the app ships; without them every label would fall back to
 # the service's last resort and this fixture would be testing that instead.
-for LANGUAGE in en de; do
+for LANGUAGE in en de zh-Hans; do
     mkdir -p "$APP/$LANGUAGE.lproj"
     cp "launcher/App/$LANGUAGE.lproj/Localizable.strings" "$APP/$LANGUAGE.lproj/"
 done
@@ -92,7 +92,7 @@ fi
 # it covers (generations, exactly-once send, terminal outcomes) are what the card depends on.
 COMPOSER=build/touch-controls-fixture/ChatComposerTests.app
 mkdir -p "$COMPOSER"
-for LANGUAGE in en de fr; do
+for LANGUAGE in en de fr zh-Hans; do
     mkdir -p "$COMPOSER/$LANGUAGE.lproj"
     cp "launcher/App/$LANGUAGE.lproj/Localizable.strings" "$COMPOSER/$LANGUAGE.lproj/"
 done

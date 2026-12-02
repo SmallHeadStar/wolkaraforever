@@ -128,7 +128,7 @@ cat > "$APP/Info.plist" <<'PLIST'
 PLIST
 
 # The add-on's own language tables, so the page draws its sentences rather than keys.
-for LANGUAGE in en de fr; do
+for LANGUAGE in en de fr zh-Hans; do
     mkdir -p "$APP/$LANGUAGE.lproj"
     cp "launcher/App/$LANGUAGE.lproj/Localizable.strings" "$APP/$LANGUAGE.lproj/"
 done

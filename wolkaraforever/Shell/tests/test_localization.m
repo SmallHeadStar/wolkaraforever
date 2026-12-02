@@ -68,6 +68,12 @@ static void TestResolution(void) {
     CHECK([WKLocalization matchedCodeForLanguageIdentifier:@"eng"] == nil, @"eng is not en");
     CHECK([WKLocalization matchedCodeForLanguageIdentifier:@"dee"] == nil, @"dee is not de");
     CHECK([WKLocalization matchedCodeForLanguageIdentifier:@""] == nil, @"an empty identifier matches nothing");
+    for (NSString *tag in @[@"zh-Hans-CN", @"zh_CN", @"zh-SG"]) {
+        CHECK([[WKLocalization matchedCodeForLanguageIdentifier:tag] isEqual:@"zh-Hans"], @"Simplified Chinese system locale");
+    }
+    CHECK([WKLocalization matchedCodeForLanguageIdentifier:@"zh-Hant-TW"] == nil, @"Traditional Chinese is a separate script");
+    CHECK([WKLocalization languageForStoredValue:[WKLocalization storedValueForLanguage:WKAppLanguageSimplifiedChinese]]
+          == WKAppLanguageSimplifiedChinese, @"Simplified Chinese persists");
     // Through a variable: -Wnonnull refuses a literal nil for a non-null parameter, and what
     // this checks is that a nil arriving at run time - a malformed call - is still handled.
     NSString *nothing = nil;
@@ -88,11 +94,20 @@ static void TestStoredValues(void) {
     CHECK([WKLocalization languageForStoredValue:@7] == WKAppLanguageSystem, @"a number follows the iPad");
     CHECK([WKLocalization languageForStoredValue:@"fr"] == WKAppLanguageFrench, @"fr reads back as French");
     CHECK([WKLocalization languageForStoredValue:@"it"] == WKAppLanguageSystem, @"an invented language follows the iPad");
-    CHECK([[WKLocalization choices] count] == 4, @"four choices: English, French, German, System Default");
+    CHECK([[WKLocalization choices] count] == 5, @"four languages plus System Default");
 }
 
 static void TestTables(void) {
-    // The shipped tables: all three complete, and a key answered in each.
+    WKLocalization.shared.language = WKAppLanguageSimplifiedChinese;
+    CHECK([WKLocalized(@"home.action.play") isEqual:@"进入游戏"], @"shipped Chinese home table loads");
+    CHECK([WKLocalized(@"login.switchAccount") isEqual:@"切换账号"], @"account switch is localized");
+    CHECK([WKLocalized(@"edition.wow") isEqual:@"正式服"], @"Retail has a Chinese display name");
+    [WKLocalization setPreferredLanguagesForTesting:@[@"zh-Hans-CN", @"en"]];
+    WKLocalization.shared.language = WKAppLanguageEnglish;
+    CHECK([WKLocalization.shared.systemLanguageName isEqual:@"简体中文"], @"System Default previews the device language");
+    WKLocalization.shared.language = WKAppLanguageSystem;
+    CHECK([WKLocalized(@"home.action.play") isEqual:@"进入游戏"], @"following a Chinese system loads the Chinese table");
+    // Read one key from each of the other shipped tables.
     [WKLocalization setPreferredLanguagesForTesting:@[@"en-US"]];
     [WKLocalization setResourceBundleForTesting:nil];
     [NSUserDefaults.standardUserDefaults removeObjectForKey:WKAppLanguageDefaultsKey];

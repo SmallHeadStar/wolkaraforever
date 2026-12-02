@@ -8,7 +8,7 @@ it, and the picture of it. When a control changes, the reference page, this tabl
 change together.
 
 - **Launcher page:** `wolkaraforever/WoW/WoWViewController.m` (overlaid as `launcher/WoW/`).
-- **Strings:** `wolkaraforever/Shell/en.lproj/Localizable.strings` (and `de`, `fr`), read through
+- **Strings:** `wolkaraforever/Shell/en.lproj/Localizable.strings` (and `de`, `fr`, `zh-Hans`), read through
   `WKLocalized`/`WKLocalizedFormat`. The in-game side reads the same tables through `AKHostLocalized`.
 - **Tests:** `wolkaraforever/WoW/tests/test_wow_launcher_app.m` is the launcher fixture. It presses
   every control and asserts its label, identifier, enabled state and order; `check_ui_policy.sh`
@@ -40,7 +40,7 @@ Built in `-viewDidLoad` (rows, cards), `-localize` (all labels), `-render` (stat
 | Game Edition row (`wow.edition`) | `home.edition.row`; sheet `home.edition.title` | `-chooseEdition` → `-selectProduct:` | defaults `WoWProduct` | selects Classic Era and back | `ui-edition` |
 | Region / Locale row (`wow.preferences`) | `home.preferences.row`, `.title`, `.region`, `.language`, `.downloadLanguage` | `-preferences` → `-choosePreference:` → `-setGameLocale:` | defaults `WoWRegion`, `WoWLocale`; writes `WTF/Config.wtf` | picks a region and a locale | `ui-preferences` |
 | App language row (`wow.language`) | `lang.row`, `lang.title`, `lang.message`, `lang.confirm.*`, `lang.gameChanged.title` | `-chooseAppLanguage` → `-applyAppLanguage:` | `WKAppLanguageDefaultsKey`; `WolkaraForeverGameLanguageOfferShown` | switches to German and back | `ui-language` |
-| Battle.net Login row (`wow.browserLogin`) | `login.row`, `login.status.off/on/onSaved`; sheet `login.title`, `login.explanation`, `login.enable*`, `login.disable`, `login.savedPassword.*`, `login.clear`, `login.cleared.*` | `-browserLoginSettings`; `-enableBrowserLogin`; `-signInWithSavedPassword`; `-forgetSavedPassword`; `-clearBrowserLoginDataWithMessage:` | defaults `WoWBrowserLogin`; Keychain item and flag `WolkaraForeverBattleNetSavedPassword` | asserted by the login block in the fixture | not captured (see below) |
+| Battle.net Login row (`wow.browserLogin`) | `login.row`, `login.status.off/on/onSaved`; sheet `login.title`, `login.explanation`, `login.enable*`, `login.disable`, `login.savedPassword.*`, `login.clear`, `login.cleared.*` | `-browserLoginSettings`; `-enableBrowserLogin`; `-signInWithSavedPassword`; `-forgetSavedPassword`; `-clearBrowserLoginDataAndSwitchAccount:` | defaults `WoWBrowserLogin`; Keychain item and flag `WolkaraForeverBattleNetSavedPassword` | asserted by the login block in the fixture | not captured (see below) |
 | Install Addons (`wow.addons.manage`) | `home.addons.install`, `.needsgame`; `home.addons.unavailable.*` | `-manageAddons` | — | fixture opens the page from it | `ui-addons-myaddons` |
 | Install Recommended Add-ons (`wow.addons.macEver`) | `home.addons.recommended.wolkaraRoue` | `-openRecommendedAddons` | — | fixture asserts it exists and is **hidden** | `wow-addons-recommended-wolkararoue` |
 | Open Add-on Directory (`wow.addons.directory`) | `home.addons.directory`, `.needsgame` | `-openAddonDirectory` | creates `Interface/AddOns` if missing | fixture presses it | `ui-home` |

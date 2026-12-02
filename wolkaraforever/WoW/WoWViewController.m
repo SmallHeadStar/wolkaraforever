@@ -39,6 +39,12 @@ static UIColor *Gold(void) { return [UIColor colorWithRed:0.88 green:0.73 blue:0
 // reads as one thing instead of a mix of dimmed and full-strength text.
 static UIColor *RowGrey(void) { return [UIColor colorWithWhite:0.55 alpha:1]; }
 static UIColor *Muted(void) { return [UIColor colorWithRed:0.66 green:0.72 blue:0.78 alpha:1]; }
+static NSString *TKWoWEditionName(NSDictionary *product) {
+    NSString *identifier = product[@"id"];
+    if (!identifier || [identifier isEqual:@"wowf"]) return product[@"name"] ?: @"Forever";
+    return WKLocalized([@"edition." stringByAppendingString:identifier]);
+}
+
 // The game's download languages, named in the app's own language: a German-speaking user
 // choosing what World of Warcraft downloads needs to read the choice, and the row above it
 // is the same row in the same language.
@@ -838,13 +844,14 @@ static dispatch_queue_t TKForeverUIQueue(void) {
     // asks for a password itself, and the keyboard's key types the one kept on this device.
     BOOL savedPassword=_useSavedPassword && [app.profile isEqual:@"wow-forever"];
     _useSavedPassword=NO;
+    NSString *loginProduct=[self browserLoginProductForApp:app];
     if (!savedPassword && [NSUserDefaults.standardUserDefaults boolForKey:@"WoWBrowserLogin"] &&
-        [app.profile isEqual:@"wow-forever"] && ![TKBattleNetSession isReady]) {
+        loginProduct && ![TKBattleNetSession argumentsForProduct:loginProduct].count) {
         WKLog("battle-login", @"Play requested: opening experimental sign-in");
         [self browserSignIn];
         return;
     }
-    if ([_region isEqual:@"cn"] && [TKBattleNetSession isReady]) {
+    if ([_region isEqual:@"cn"] && [TKBattleNetSession argumentsForProduct:loginProduct].count) {
         NSError *error=nil;
         NSString *directory=[_library workingDirectoryForApp:app error:&error];
         if (!directory || ![TKForeverUI setCVars:@{@"portal":@"CN",@"textLocale":_locale,@"audioLocale":_locale}
@@ -968,8 +975,7 @@ static dispatch_queue_t TKForeverUIQueue(void) {
     [self localize];
     [self render];
 }
-// The app's own language. The choice is English, German, or follow the iPad; the row above
-// it is the *game's* language and is a different setting entirely, which the sheet says.
+// The launcher language and the game's download language have separate settings.
 - (void)chooseAppLanguage {
     WKLocalization *localization=WKLocalization.shared;
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:WKLocalized(@"lang.title")
@@ -979,7 +985,7 @@ static dispatch_queue_t TKForeverUIQueue(void) {
         // The languages are named in themselves - a language is the one word a person
         // is most likely to recognise - and only the "follow the iPad" choice is translated.
         NSString *title=language==WKAppLanguageSystem
-            ? [NSString stringWithFormat:@"%@ (%@)", WKLocalized(@"lang.system"), localization.resolvedLanguageName]
+            ? [NSString stringWithFormat:@"%@ (%@)", WKLocalized(@"lang.system"), localization.systemLanguageName]
             : [WKLocalization nativeNameForLanguage:language];
         [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             (void)action;
@@ -995,17 +1001,18 @@ static dispatch_queue_t TKForeverUIQueue(void) {
     localization.language=language;      // persists, and posts; -appLanguageChanged: redraws
     // This runs inside the sheet's own action handler, so the sheet is dismissing as it does.
     // -presentSheet: waits for that; the log line says so when the wait is what happened.
-    [self offerGermanGameLanguage];
+    [self offerMatchingGameLanguage];
 }
 // The first time the app is put into a language the game also speaks, offer to put the
 // *game* into it too - rather than doing it silently, because the two settings cost
 // different things: this one is a redraw, that one is a multi-gigabyte download. Once
 // offered, never offered again; the Game language row is always there for a later change
 // of mind.
-- (void)offerGermanGameLanguage {
+- (void)offerMatchingGameLanguage {
     NSUserDefaults *defaults=NSUserDefaults.standardUserDefaults;
     WKAppLanguage appLanguage=WKLocalization.shared.resolvedLanguage;
-    NSString *gameLocale=appLanguage==WKAppLanguageGerman?@"deDE":appLanguage==WKAppLanguageFrench?@"frFR":nil;
+    NSString *gameLocale=appLanguage==WKAppLanguageGerman?@"deDE":appLanguage==WKAppLanguageFrench?@"frFR":
+        appLanguage==WKAppLanguageSimplifiedChinese?@"zhCN":nil;
     if (!gameLocale) return;
     if ([_locale isEqual:gameLocale]) return;
     if ([defaults boolForKey:@"WolkaraForeverGameLanguageOfferShown"]) return;
@@ -1024,7 +1031,7 @@ static dispatch_queue_t TKForeverUIQueue(void) {
 }
 - (void)render {
     if (!self.isViewLoaded) return;
-    [self configureButton:_editionButton title:WKLocalizedFormat(@"home.edition.row",_product[@"name"]) filled:NO];
+    [self configureButton:_editionButton title:WKLocalizedFormat(@"home.edition.row",TKWoWEditionName(_product)) filled:NO];
     _editionButton.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeading;
     _editionButton.backgroundColor=[UIColor colorWithWhite:1 alpha:0.055]; _editionButton.layer.cornerRadius=10;
     // Region and locale in one row, in the shape the request asked for: a prefix a reader can
@@ -1164,12 +1171,12 @@ static dispatch_queue_t TKForeverUIQueue(void) {
     _editionButton.enabled=!_busy && !_starting && !_running && !_sessionUsed;
     _preferencesButton.enabled=_editionButton.enabled;
     _languageButton.enabled=_editionButton.enabled;
-    BOOL browserLoginAvailable=_editionButton.enabled && [_product[@"id"] isEqual:TKForeverUIEdition];
+    BOOL browserLoginAvailable=[self browserLoginAllowed];
     BOOL browserLoginOn=[NSUserDefaults.standardUserDefaults boolForKey:@"WoWBrowserLogin"];
     // The row says whether the feature is on, and, when it is, whether a password is kept for it:
     // that is the one thing about this feature a person needs to see without opening the sheet.
     NSString *browserLoginState=!browserLoginOn ? @"login.status.off"
-        : ([TKBattleNetSavedPassword hasSavedPassword] ? @"login.status.onSaved" : @"login.status.on");
+        : ([_product[@"id"] isEqual:TKForeverUIEdition] && [TKBattleNetSavedPassword hasSavedPassword] ? @"login.status.onSaved" : @"login.status.on");
     [self configureButton:_browserLoginButton title:WKLocalizedFormat(@"login.row",
         WKLocalized(browserLoginState)) filled:NO];
     _browserLoginButton.contentHorizontalAlignment=UIControlContentHorizontalAlignmentLeading;
@@ -1334,7 +1341,7 @@ static dispatch_queue_t TKForeverUIQueue(void) {
 }
 - (void)chooseEdition {
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:WKLocalized(@"home.edition.title") message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-    for (NSDictionary *product in TKWoWProducts()) [sheet addAction:[UIAlertAction actionWithTitle:product[@"name"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+    for (NSDictionary *product in TKWoWProducts()) [sheet addAction:[UIAlertAction actionWithTitle:TKWoWEditionName(product) style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         (void)action; [self selectProduct:product];
     }]];
     [self presentSheet:sheet anchor:_editionButton];
@@ -1386,20 +1393,34 @@ static dispatch_queue_t TKForeverUIQueue(void) {
     [sheet addAction:[UIAlertAction actionWithTitle:WKLocalized(@"home.preferences.language") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { (void)a; [self choosePreference:NO]; }]];
     [self presentSheet:sheet anchor:_preferencesButton];
 }
+- (BOOL)isChinaRetail {
+    return [_product[@"id"] isEqual:@"wow"] && [_region isEqual:@"cn"];
+}
+- (NSString *)browserLoginProductForApp:(TKApp *)app {
+    if (!app || _installation.state!=TKWoWInstallationReady || app!=_installation.app) return nil;
+    if ([_product[@"id"] isEqual:TKForeverUIEdition] && [app.profile isEqual:@"wow-forever"]) return @"wowf";
+    if ([self isChinaRetail] && app.source==TKAppSourceDocuments &&
+        [app.workingDirectory isEqual:@"World of Warcraft/_retail_"] &&
+        [app.executable isEqual:@"World of Warcraft/_retail_/World of Warcraft.app/Contents/MacOS/World of Warcraft"]) return @"wow";
+    return nil;
+}
 - (BOOL)browserLoginAllowed {
     return !_busy && !_starting && !_running && !_sessionUsed && !_browserSignInPresented &&
-        [_product[@"id"] isEqual:TKForeverUIEdition];
+        ([_product[@"id"] isEqual:TKForeverUIEdition] || [self isChinaRetail]);
 }
-- (void)clearBrowserLoginDataWithMessage:(BOOL)message {
+- (void)clearBrowserLoginDataAndSwitchAccount:(BOOL)switchAccount {
     if (_browserSignInPresented) return;
     _browserSignInPresented=YES;
     // Everything this feature kept goes: the browser session, any pending launch ticket, and the
     // saved password - it is part of the same feature, not a general keyboard setting.
+    NSUInteger generation=_generation;
     [TKBattleNetSavedPassword forget];
     [TKBattleNetBrowser clearSavedSignInWithCompletion:^{
         self->_browserSignInPresented=NO;
         [self render];
-        if (message) [self presentMessage:WKLocalized(@"login.cleared.title") message:WKLocalized(@"login.cleared.message")];
+        if (switchAccount) {
+            if (generation==self->_generation && [self inFront]) [self primaryAction];
+        } else [self presentMessage:WKLocalized(@"login.cleared.title") message:WKLocalized(@"login.cleared.message")];
     }];
 }
 - (void)enableBrowserLogin {
@@ -1435,7 +1456,7 @@ static dispatch_queue_t TKForeverUIQueue(void) {
 - (void)browserLoginSettings {
     if (![self browserLoginAllowed]) return;
     BOOL enabled=[NSUserDefaults.standardUserDefaults boolForKey:@"WoWBrowserLogin"];
-    BOOL saved=enabled && [TKBattleNetSavedPassword hasSavedPassword];
+    BOOL saved=enabled && [_product[@"id"] isEqual:TKForeverUIEdition] && [TKBattleNetSavedPassword hasSavedPassword];
     UIAlertController *sheet=[UIAlertController alertControllerWithTitle:WKLocalized(@"login.title")
         message:WKLocalized(@"login.explanation") preferredStyle:UIAlertControllerStyleActionSheet];
     if (saved) {
@@ -1447,12 +1468,18 @@ static dispatch_queue_t TKForeverUIQueue(void) {
         }]];
     }
     if (enabled) {
+        if ([self browserLoginProductForApp:_installation.app]) {
+            [sheet addAction:[UIAlertAction actionWithTitle:WKLocalized(@"login.switchAccount")
+                style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+                [self clearBrowserLoginDataAndSwitchAccount:YES];
+            }]];
+        }
         [sheet addAction:[UIAlertAction actionWithTitle:WKLocalized(@"login.disable") style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
             [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"WoWBrowserLogin"];
             WKLog("battle-login", @"experimental login disabled");
             // The password was kept for this feature; it goes with it.
             [TKBattleNetSavedPassword forget];
-            [self clearBrowserLoginDataWithMessage:YES];
+            [self clearBrowserLoginDataAndSwitchAccount:NO];
         }]];
     } else {
         [sheet addAction:[UIAlertAction actionWithTitle:WKLocalized(@"login.enable") style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
@@ -1466,18 +1493,18 @@ static dispatch_queue_t TKForeverUIQueue(void) {
         }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:WKLocalized(@"login.clear") style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
-        [self clearBrowserLoginDataWithMessage:YES];
+        [self clearBrowserLoginDataAndSwitchAccount:NO];
     }]];
     [self presentSheet:sheet anchor:_browserLoginButton];
 }
 - (void)browserSignIn {
     if (self.presentedViewController || ![self browserLoginAllowed] ||
-        _installation.state!=TKWoWInstallationReady || ![_installation.app.profile isEqual:@"wow-forever"]) return;
+        ![self browserLoginProductForApp:_installation.app]) return;
     _browserSignInPresented=YES;
     WKLog("battle-login", @"presenting sign-in browser");
     [TKBattleNetSession clear];
     NSUInteger generation=_generation;
-    TKBattleNetBrowser *browser=[[TKBattleNetBrowser alloc] initWithRegion:_region locale:_locale];
+    TKBattleNetBrowser *browser=[[TKBattleNetBrowser alloc] initWithRegion:_region locale:_locale product:_product[@"id"]];
     __weak typeof(self) weakSelf=self;
     browser.completion=^(BOOL received) {
         typeof(self) self=weakSelf;
@@ -2406,7 +2433,7 @@ static NSString *ElementLabel(NSString *element) {
     TKAddonRecommendation recommendation=TKAddonRecommendationWolkaraRoue;
     WKLog("ui", @"recommendation: opening the add-on manager for WolkaraRoue");
     TKWoWAddonManagerViewController *manager=[[TKWoWAddonManagerViewController alloc]
-        initWithAddOnsDirectory:addons edition:_product[@"name"] recommendation:recommendation];
+        initWithAddOnsDirectory:addons edition:TKWoWEditionName(_product) recommendation:recommendation];
     [self presentPage:manager];
 }
 - (void)presentAddonsUnavailable:(nullable NSError *)error {
@@ -2431,7 +2458,7 @@ static NSString *ElementLabel(NSString *element) {
     NSString *directory=app?[_library workingDirectoryForApp:app error:&error]:nil;
     NSString *addons=directory?[directory stringByAppendingPathComponent:@"Interface/AddOns"]:nil;
     if (!addons) { WKLog("ui", @"addons preview: %@", error.localizedDescription ?: @"no installation"); return; }
-    NSString *edition=_product[@"name"]?:@"Forever";
+    NSString *edition=TKWoWEditionName(_product);
     TKWoWAddonManagerViewController *manager=[[TKWoWAddonManagerViewController alloc]
         initWithAddOnsDirectory:addons edition:edition browse:YES];
     [self presentPage:manager];
@@ -2443,7 +2470,7 @@ static NSString *ElementLabel(NSString *element) {
     // The old recommendation row is no longer visible on the home screen.
     // Keep the bundled package reachable from the visible Install Addons row.
     TKWoWAddonManagerViewController *manager=[[TKWoWAddonManagerViewController alloc]
-        initWithAddOnsDirectory:addons edition:_product[@"name"] recommendation:TKAddonRecommendationWolkaraRoue];
+        initWithAddOnsDirectory:addons edition:TKWoWEditionName(_product) recommendation:TKAddonRecommendationWolkaraRoue];
     [self presentPage:manager];
 }
 

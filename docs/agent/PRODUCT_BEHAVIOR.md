@@ -18,7 +18,7 @@ A plain launch starts the game in the route the build carries: the `Tolkara` bui
 
 This fork adds CN/zhCN, persistent in-app website login, Chinese Standard touch UI,
 startup controller-based add-on/toolbar selection and ordered Unicode input.
-The launcher itself remains en/de/fr. Keep app mode, add-on layout and game locale
+The launcher supports en/de/fr/zh-Hans. Keep app mode, add-on layout and game locale
 separate in help text; link the Chinese guide for the tested phone workflow.
 
 ## Refresh when

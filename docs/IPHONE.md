@@ -39,7 +39,7 @@ this is not a compatibility guarantee for every controller.
 Update **WolkaraRoue (bundled)** to `1.0.5-cn.7` through **Install Addons (Curse & Direct)**
 after exiting the game. The app and add-on updates are separate. With a zhCN game
 locale, **Follow game** selects Chinese; an explicit supported add-on language is
-retained. The launcher itself remains English, German or French.
+retained. To read the launcher in Simplified Chinese, select **简体中文** under **App language**.
 
 | Task | Control |
 | --- | --- |
@@ -59,7 +59,7 @@ official graphics options for resolution; touch fixes do not force a custom reso
 Select CN/zhCN and complete the official login in the app's browser. Its own website
 session can persist; Safari cookies are separate. If Safari fallback ends at an
 unopenable localhost address, paste that final address only into the app's masked
-field and press Continue. See [browser login](USING_WOLKARAFOREVER.md#experimental-battlenet-login).
+field and press Continue. See [browser login](USING_WOLKARAFOREVER.md#battlenet-login).
 
 Standard chat uses the bottom keyboard button; the inline **Tap to type** entry
 belongs to Duo. **Classic direct** is the physically validated send mode. Chinese

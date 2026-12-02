@@ -1,6 +1,6 @@
 # Use WolkaraForever
 
-> Reviewed: 2026-11-24 · Source behavior: `0a38398`
+> Launcher and CN Retail documentation updated 2026-12-02 for source `043aeba`.
 
 Use the launcher to prepare Forever, configure the interface, and recover safely when a setting or add-on causes a problem. Every control is listed with a picture in [What every control does](UI_REFERENCE.md).
 
@@ -8,7 +8,7 @@ Use the launcher to prepare Forever, configure the interface, and recover safely
 
 ## Set up and update your game
 
-1. On the home screen, select Forever, your region, and the game language.
+1. On the home screen, select **Forever** or **Retail** (正式服), then select your region and game language. For an imported CN Retail installation, check for **Retail / CN Simplified Chinese** and the expected game version before starting a download.
 2. Start the download. The launcher can resume, verify, repair, and update recorded game data.
 3. Wait for the ready state before selecting **Play**.
 
@@ -21,7 +21,7 @@ keeps the game directory and resumes verified downloaded data. Do not uninstall 
 Changing game language can require additional files. App language and game language are separate settings.
 
 Taiwan (`tw`) can be paired with **Traditional Chinese · 繁體中文** (`zhTW`). This choice
-survives configuration export/import and is passed to the experimental Battle.net login;
+survives configuration export/import and is passed to the Forever Battle.net login;
 the Taiwan login page opens in Chinese. Game access still depends on the selected account.
 
 For a CN/TW compatibility comparison, install a separately signed Wolkara test app with a
@@ -35,13 +35,13 @@ test app before downloading; changing the language alone does not change the reg
 
 The launcher starts the game the way it was built to. The app [Install WolkaraForever](INSTALLATION.md) builds uses **Developer service**; the unsigned package uses **External JIT**. A build made with `TOLKARA_MODE` set carries that route, and it is remembered once used, so the home page does not ask — it has no chooser. [Build and run WolkaraForever](BUILDING.md) explains what each mode needs and how a development launch overrides the route for one run.
 
-## Experimental Battle.net Login
+## Battle.net Login
 
-In **Game Settings Manager**, open **Battle.net Login (Experimental)**. It is off by default. Enabling it requires acknowledging that it is an experimental compatibility feature, not WolkaraForever's normal login path, and that you use it at your own risk.
+In **Game Settings Manager**, open **Battle.net Login**. Browser login is available for Forever and for Retail in China. To use a different Battle.net account, select **Switch account** when the game is ready. This clears the in-app web session and saved game password, then opens the sign-in page. The downloaded game and its settings are kept.
 
-When enabled, **Play** completes its usual readiness checks, then opens Battle.net's official sign-in page. Battle.net may hand the browser to your chosen HTTPS identity provider; verify that provider's address before entering credentials. Cancel leaves the game unstarted. A successful result is used once for the immediately following Forever launch. The in-app browser now keeps a dedicated WebKit website session across app restarts. After signing in there once, later launches can obtain a fresh result without copying a Safari address, while the site session remains valid. Battle.net may still require verification. Launch tickets remain single-use. **Disable experimental login** and **Clear sign-in data** remove this saved in-app website session and any pending result. Safari has a separate session, which these controls do not clear.
+When enabled, **Play** completes its usual readiness checks, then opens Battle.net's official sign-in page. Battle.net may hand the browser to your chosen HTTPS identity provider; verify that provider's address before entering credentials. Cancel leaves the game unstarted. A successful result is used once for the immediately following launch of the selected edition. The in-app browser now keeps a dedicated WebKit website session across app restarts. After signing in there once, later launches can obtain a fresh result without copying a Safari address, while the site session remains valid. Battle.net may still require verification. Launch tickets remain single-use. **Disable browser login** and **Clear sign-in data** remove this saved in-app website session and any pending result. Safari has a separate session, which these controls do not clear.
 
-**Saving the game password.** The same feature can keep one game password on the device, so a launch on a phone does not mean typing it on a phone keyboard. While the game's own password field has the keyboard, a yellow key appears first on the keyboard's row: tapping it reads the password behind Face ID (or the device passcode), types it into that field and presses Return, and holding the key offers to forget it. The first tap offers to save one. The password is a Keychain item on this device only - it is never synchronised, never written to a log or to the game's files, and it is deleted when experimental login is turned off or **Clear sign-in data** is used. The login row says **password saved** while one is kept, and **Sign in with the saved password** in the same sheet starts the game without opening the browser; **Play** still opens Battle.net's sign-in page unless you choose that row.
+**Saving the game password (Forever).** This feature can keep one game password on the device, so a launch on a phone does not mean typing it on a phone keyboard. While the game's own password field has the keyboard, a yellow key appears first on the keyboard's row: tapping it reads the password behind Face ID (or the device passcode), types it into that field and presses Return, and holding the key offers to forget it. The first tap offers to save one. The password is a Keychain item on this device only - it is never synchronised, never written to a log or to the game's files, and it is deleted when browser login is turned off or **Clear sign-in data** is used. The login row says **password saved** while one is kept, and **Sign in with the saved password** in the same sheet starts the game without opening the browser; **Play** still opens Battle.net's sign-in page unless you choose that row.
 
 For China, the browser opens `account.battlenet.com.cn` in Chinese. Existing China selections
 from the earlier local build retain browser login on upgrade unless it was explicitly disabled.
@@ -58,15 +58,14 @@ A successful handoff sets the game portal to CN and retains the selected text/au
 Manual China callbacks, reuse of the embedded website session and world entry have
 been observed on the tested iPhone 17 setup. This does not guarantee an indefinite
 login session or compatibility with every account; [Compatibility](../COMPATIBILITY.md)
-records the source/device/client combinations. Launcher language remains English,
-German or French.
+records the source/device/client combinations.
 
 This feature can stop working without notice. Do not include credentials, tickets, callback URLs, or account details in reports.
 
 ## Change app language or interface
 
 Use **Game Settings Manager → App language** for launcher labels and **Region / Locale**
-for the game's language. **Launcher Manager** controls the app's interface arrangement;
+for the game's language. Select **简体中文** for a Simplified Chinese launcher or **System Default** to follow the device. If prompted, choose **保留当前游戏语言** to keep the installed game language. **Launcher Manager** controls the app's interface arrangement;
 it is separate from WolkaraRoue's **Standard / Duo** setting. Keep the add-on on
 **Standard** for the default wheel layout described below. Automatic on an iPhone,
 iOS and iOS on Duo use direct-touch gestures when trackpad mode is off: a tap moves

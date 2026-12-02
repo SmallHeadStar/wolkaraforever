@@ -862,15 +862,16 @@
 "chat.composer.destination.command" = "Befehl, zum Beispiel /say";
 
 /* ---- Experimentelle Battle.net-Anmeldung ---- */
-"login.row" = "Battle.net-Anmeldung (experimentell): %@";
+"login.row" = "Battle.net-Anmeldung: %@";
 "login.status.off" = "Aus";
 "login.status.on" = "An";
-"login.title" = "Battle.net-Anmeldung (experimentell)";
-"login.explanation" = "Experimentelle Kompatibilitätsfunktion. Der integrierte Browser merkt sich die Battle.net-Anmeldung auf diesem Gerät und holt für jeden Start ein neues einmaliges Ergebnis. Anmeldedaten löschen entfernt die gespeicherte Websitzung. Safari hat eine eigene Sitzung und benötigt weiterhin eine manuelle Rückgabe.";
-"login.enable" = "Experimentelle Anmeldung aktivieren";
-"login.disable" = "Experimentelle Anmeldung deaktivieren";
+"login.title" = "Battle.net-Anmeldung";
+"login.explanation" = "Der integrierte Browser merkt sich die Battle.net-Anmeldung auf diesem Gerät und holt für jeden Start ein neues einmaliges Ergebnis. Anmeldedaten löschen entfernt die gespeicherte Websitzung. Safari hat eine eigene Sitzung und benötigt weiterhin eine manuelle Rückgabe. Beim Kontowechsel werden die Sitzung im integrierten Browser und ein gespeichertes Spielpasswort gelöscht, bevor Battle.net geöffnet wird.";
+"login.enable" = "Browser-Anmeldung aktivieren";
+"login.disable" = "Browser-Anmeldung deaktivieren";
 "login.clear" = "Anmeldedaten löschen";
-"login.enable.title" = "Experimentelle Anmeldung aktivieren?";
+"login.switchAccount" = "Konto wechseln";
+"login.enable.title" = "Browser-Anmeldung aktivieren?";
 "login.enable.message" = "Der integrierte Browser speichert seine Websitzung auf diesem Gerät, damit bei späteren Starts keine Safari-Adresse kopiert werden muss. Battle.net kann weiterhin eine Bestätigung verlangen. Starttickets bleiben einmalig verwendbar. Anmeldedaten löschen entfernt die gespeicherte Sitzung.";
 "login.enable.confirm" = "Ich verstehe — aktivieren";
 "login.cleared.title" = "Anmeldedaten gelöscht";
@@ -916,3 +917,8 @@
 "login.returnError.missing" = "Diese Adresse enthält kein ST-Anmeldeergebnis. Schließen Sie die Anmeldung ab und kopieren Sie die vollständige letzte Adresse.";
 "login.returnError.duplicate" = "Diese Adresse enthält mehrere Anmeldeergebnisse. Kopieren Sie die letzte Adresse erneut.";
 "login.returnError.format" = "Das Anmeldeergebnis hat ein nicht unterstütztes Format. Melden Sie sich erneut an. Falls dies wieder auftritt, melden Sie diesen Hinweis, ohne die Adresse weiterzugeben.";
+
+"edition.wow_classic_era" = "Classic-Ära";
+"edition.wow_classic" = "WoW Classic";
+"edition.wow" = "Aktuelle Version";
+"edition.wow_beta" = "Aktuelle Version · Beta";

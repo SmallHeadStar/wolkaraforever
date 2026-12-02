@@ -59,7 +59,7 @@ button that starts, installs or repairs the game.
 | **Game Edition: Forever** | Chooses which World of Warcraft edition the launcher manages. | Opens [Game Edition](#game-edition). Changing it never deletes the other edition's downloaded data. |
 | **Region / Locale: EU English** | The game's region and the language its text and audio are downloaded in. | Opens [Region and game language](#region-and-game-language). |
 | **App language: English** | The language of WolkaraForever's own labels. | Opens [App language](#app-language). It is a separate setting from the game's language. |
-| **Battle.net Login (Experimental): Off** | Whether a launch may open Battle.net's own sign-in page first, and whether one game password is kept on this device. | Tap to open the sheet: **Enable experimental login** (asks you to acknowledge the risk), **Disable experimental login**, **Sign in with the saved password** (only while a password is saved), **Forget the saved password** and **Clear sign-in data**. |
+| **Battle.net Login: Off** | Whether a launch may open Battle.net's own sign-in page first, and whether one game password is kept on this device. | Tap to open the sheet: **Enable browser login** (asks you to acknowledge the risk), **Disable browser login**, **Switch account** (when the selected game is ready), **Sign in with the saved password** (Forever, when a password is saved), **Forget the saved password** and **Clear sign-in data**. |
 
 ### Add-On Manager card
 
@@ -156,7 +156,7 @@ Two decisions, each its own sheet:
 
 | Option | What it does |
 | --- | --- |
-| **Region** | Which regional game service the download uses: EU, US, KR or TW. It also decides which regional files are fetched. |
+| **Region** | Select EU, US, KR, TW or CN for the download service. It also decides which regional files are fetched. |
 | **Language** | The game's text and audio language (for example English (US), Deutsch, Français, Español). Changing it downloads the selected-language files before **Play**. |
 
 The row on the home page reads back both, for example `Region / Locale: EU English`. The launcher
@@ -171,8 +171,8 @@ WolkaraForever's own labels and messages, separate from the game's language.
 
 | Option | What it does |
 | --- | --- |
-| **English — System Default**, and the other supported languages | Draws the whole launcher in that language immediately. |
-| The one-time offer after the first German or French choice | **Also change game language…** changes the game's text and audio too; **Keep game language unchanged** leaves the game as it is. The offer appears once. |
+| **System Default**, **English**, **Deutsch**, **Français**, **简体中文** | Draws the whole launcher in that language immediately. |
+| The one-time offer after the first German, French or Simplified Chinese choice | **Also change game language…** changes the game's text and audio too; **Keep game language unchanged** leaves the game as it is. The offer appears once. |
 
 The game's language stays the [Region and game language](#region-and-game-language) setting, and the
 page says so.
@@ -340,4 +340,4 @@ each one is.
 | **Simple layout**, **Stick buttons** | The same two choices as in the launcher's Controller Layout, in-game. |
 | **Ability zones** (**Add**, **Clear**) | Adds or removes on-screen ability buttons while you play. |
 | **Reset to defaults** | Puts every control back where it started. |
-| Keyboard accessory row | **Esc**, **Tab**, ←, →, ⌫, ↵ and the keyboard-restore key, plus the yellow saved-password key while the game's password field has the keyboard and experimental login is on. |
+| Keyboard accessory row | **Esc**, **Tab**, ←, →, ⌫, ↵ and the keyboard-restore key, plus the yellow saved-password key while the game's password field has the keyboard and Forever browser login is on. |

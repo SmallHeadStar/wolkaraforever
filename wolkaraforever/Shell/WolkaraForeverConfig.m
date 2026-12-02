@@ -106,7 +106,7 @@ static NSDictionary<NSString *, NSDictionary *> *TKWolkaraForeverConfigSchema(vo
             // database long before this schema knew it, so the game's German setting was
             // being refused on export and silently dropped on import.
             @"WoWLocale": @{@"kind": @"enum", @"values": @[@"enUS", @"frFR", @"esES", @"deDE", @"zhCN", @"zhTW"]},
-            @"WolkaraForeverAppLanguage": @{@"kind": @"enum", @"values": @[@"en", @"de", @"fr", @"system"]},
+            @"WolkaraForeverAppLanguage": @{@"kind": @"enum", @"values": @[@"en", @"de", @"fr", @"zh-Hans", @"system"]},
             @"WolkaraForeverGameLanguageOfferShown": @{@"kind": @"bool"},
             @"AKVoiceEnabled": @{@"kind": @"bool"},
             @"AKVoiceMode": @{@"kind": @"int", @"min": @0, @"max": @1},

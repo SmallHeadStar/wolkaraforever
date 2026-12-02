@@ -1,6 +1,12 @@
 # Changelog
 
-> Reviewed: 2026-11-24 · Source behavior: `0a38398`
+> Launcher and CN Retail documentation updated 2026-12-02 for source `043aeba`.
+
+## Unreleased — Simplified Chinese launcher and CN Retail sign-in
+
+- The launcher can follow a Simplified Chinese device or switch immediately under **App language**. Game downloads and the WolkaraRoue add-on keep their own language settings.
+- CN Retail joins Forever in supporting in-app Battle.net login. **Switch account** opens a fresh sign-in session for the installed edition and retains downloaded game data.
+- The Chinese launcher recognized an imported CN Retail client on iPad after an in-place update. [Device and validation scope](COMPATIBILITY.md#ipad-cn-retail-launcher-check)
 
 ## Unreleased — CN / iPhone fork
 

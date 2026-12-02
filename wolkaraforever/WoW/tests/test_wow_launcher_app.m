@@ -2610,7 +2610,8 @@ static int backupsBeforePerformance;
     assert([accepted[@"WoWLocale"] isEqual:@"frFR"]);
     assert(problem == nil);
     accepted = [TKWolkaraForeverConfig validatedSettingsFromFile:@{@"version": @1,
-        @"settings": @{@"WoWRegion": @"cn", @"WoWLocale": @"zhCN"}} problem:&problem];
+        @"settings": @{@"WoWRegion": @"cn", @"WoWLocale": @"zhCN", WKAppLanguageDefaultsKey: @"zh-Hans"}} problem:&problem];
+    assert([accepted[WKAppLanguageDefaultsKey] isEqual:@"zh-Hans"]);
     assert(problem == nil && [accepted[@"WoWRegion"] isEqual:@"cn"] && [accepted[@"WoWLocale"] isEqual:@"zhCN"]);
     accepted = [TKWolkaraForeverConfig validatedSettingsFromFile:@{@"version": @1,
         @"settings": @{@"WoWRegion": @"tw", @"WoWLocale": @"zhTW"}} problem:&problem];
@@ -2690,6 +2691,7 @@ static int backupsBeforePerformance;
     NSArray *titles = [sheet.actions valueForKey:@"title"];
     assert([titles containsObject:@"English"]);
     assert([titles containsObject:@"Deutsch"]);
+    assert([titles containsObject:@"简体中文"]);
     assert([titles containsObject:@"System Default (English)"]);
     assert([titles containsObject:@"Cancel"]);
     [self dismissPresented];
@@ -2923,6 +2925,13 @@ static NSArray<NSString *> *VisibleTexts(UIView *view) {
     // The Game language row says Deutsch, in German, and the app's language did not move.
     assert([[[self row:@"wow.preferences"].configuration.title componentsSeparatedByString:@"Deutsch"] count] == 2);
     assert(WKLocalization.shared.resolvedLanguage == WKAppLanguageGerman);
+
+    [self.controller applyAppLanguage:WKAppLanguageSimplifiedChinese];
+    assert([[self status] isEqual:@"可以开始游戏"]);
+    assert([[self row:@"wow.language"].configuration.title isEqual:@"应用语言：简体中文"]);
+    assert([[self row:@"wow.preferences"].configuration.title containsString:@"德语"]);
+    assert([[NSUserDefaults.standardUserDefaults stringForKey:@"WoWLocale"] isEqual:@"deDE"]);
+    [self assertNoRawKeysInView:self.controller.view];
 
     // --- switching back is immediate, and the offer is not repeated
     [self.controller applyAppLanguage:WKAppLanguageEnglish];

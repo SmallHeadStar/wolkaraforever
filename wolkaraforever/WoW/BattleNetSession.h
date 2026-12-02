@@ -35,20 +35,20 @@ extern const NSTimeInterval TKBattleNetTicketLifetime;
 @interface TKBattleNetSession : NSObject
 + (void)beginProcess;
 // Validates and keeps the ticket in memory only. Nothing is written to storage.
-+ (BOOL)acceptTicket:(NSString *)ticket region:(NSString *)region locale:(NSString *)locale;
++ (BOOL)acceptTicket:(NSString *)ticket region:(NSString *)region locale:(NSString *)locale product:(NSString *)product;
 + (BOOL)isReady;
 // Drops the in-memory ticket and clears every launch preference.
 + (void)clear;
 // Arguments the next start would add. Does not consume the ticket.
-+ (NSArray<NSString *> *)argumentsForProfile:(nullable NSString *)profile;
++ (NSArray<NSString *> *)argumentsForProduct:(nullable NSString *)product;
 // Consumes the ticket once: writes the launch preferences for this start, forgets the
 // ticket, schedules their removal and returns the launcher-login arguments. Writes
-// nothing and returns no arguments for other profiles or without a ready ticket.
-+ (NSArray<NSString *> *)handOffForProfile:(nullable NSString *)profile;
+// nothing and returns no arguments for other products or without a ready ticket.
++ (NSArray<NSString *> *)handOffForProduct:(nullable NSString *)product;
 // The game returned or could not start: remove the launch preferences now.
 + (void)gameEnded;
-// Test seam: handOffForProfile: against an isolated preferences domain.
-+ (NSArray<NSString *> *)handOffForProfile:(nullable NSString *)profile domain:(NSString *)domain
+// Test seam: handOffForProduct: against an isolated preferences domain.
++ (NSArray<NSString *> *)handOffForProduct:(nullable NSString *)product domain:(NSString *)domain
                                 clearAfter:(NSTimeInterval)seconds;
 @end
 NS_ASSUME_NONNULL_END

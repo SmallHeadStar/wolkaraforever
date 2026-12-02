@@ -141,7 +141,7 @@ BOOL TKBattleNetWriteTicket(NSString *ticket, NSString *userName, NSString *regi
 }
 
 // All state below is guarded by Lock(). The ticket lives only in these variables.
-static NSString *heldTicket, *heldRegion, *heldLocale;
+static NSString *heldTicket, *heldRegion, *heldLocale, *heldProduct;
 static NSDate *readyUntil;
 static NSString *handedOffDomain;   // domain holding launch prefs written by this process
 static BOOL processBegan;           // the app (not a unit test) owns net.battle
@@ -152,7 +152,7 @@ static NSObject *Lock(void) {
     dispatch_once(&once, ^{ lock=[NSObject new]; });
     return lock;
 }
-static void DropTicketLocked(void) { heldTicket=nil; heldRegion=nil; heldLocale=nil; readyUntil=nil; }
+static void DropTicketLocked(void) { heldTicket=nil; heldRegion=nil; heldLocale=nil; heldProduct=nil; readyUntil=nil; }
 static void StopWatcherLocked(void) {
     if (watcher) { dispatch_source_cancel(watcher); watcher=nil; }
     generation++;
@@ -171,16 +171,17 @@ static void ClearHandOffLocked(void) {
         [self clear];
     });
 }
-+ (BOOL)acceptTicket:(NSString *)ticket region:(NSString *)region locale:(NSString *)locale {
++ (BOOL)acceptTicket:(NSString *)ticket region:(NSString *)region locale:(NSString *)locale product:(NSString *)product {
     [self clear];
     NSString *upper=region.uppercaseString;
-    if (!TicketValid(ticket) || ![@[@"US",@"EU",@"KR",@"TW",@"CN"] containsObject:upper] ||
+    BOOL allowedProduct=[product isEqual:@"wowf"] || ([product isEqual:@"wow"] && [upper isEqual:@"CN"] && [ticket hasPrefix:@"CN-"]);
+    if (!allowedProduct || !TicketValid(ticket) || ![@[@"US",@"EU",@"KR",@"TW",@"CN"] containsObject:upper] ||
         ![@[@"enUS",@"frFR",@"deDE",@"esES",@"zhCN",@"zhTW"] containsObject:locale]) {
         WKLog("battle-login", @"callback refused: invalid result");
         return NO;
     }
     @synchronized (Lock()) {
-        heldTicket=[ticket copy]; heldRegion=upper; heldLocale=[locale copy];
+        heldTicket=[ticket copy]; heldRegion=upper; heldLocale=[locale copy]; heldProduct=[product copy];
         readyUntil=[NSDate dateWithTimeIntervalSinceNow:TKBattleNetTicketLifetime];
     }
     WKLog("battle-login", @"callback accepted: one-time handoff ready");
@@ -206,18 +207,17 @@ static void ClearHandOffLocked(void) {
         if (processBegan) TKBattleNetClearTicket(Domain);
     }
 }
-+ (NSArray<NSString *> *)argumentsForProfile:(NSString *)profile {
-    return [self isReady] && [profile isEqual:@"wow-forever"]?@[@"-launcherlogin",@"-uid",@"wowf"]:@[];
-}
-+ (NSArray<NSString *> *)handOffForProfile:(NSString *)profile {
-    return [self handOffForProfile:profile domain:Domain clearAfter:TKBattleNetTicketLifetime];
-}
-+ (NSArray<NSString *> *)handOffForProfile:(NSString *)profile domain:(NSString *)domain clearAfter:(NSTimeInterval)seconds {
-    if (![profile isEqual:@"wow-forever"] || ![self isReady]) {
-        WKLog("battle-login", @"handoff skipped: no ready Forever result");
-        return @[];
-    }
++ (NSArray<NSString *> *)argumentsForProduct:(NSString *)product {
     @synchronized (Lock()) {
+        return [self isReady] && [heldProduct isEqual:product] ? @[@"-launcherlogin",@"-uid",product] : @[];
+    }
+}
++ (NSArray<NSString *> *)handOffForProduct:(NSString *)product {
+    return [self handOffForProduct:product domain:Domain clearAfter:TKBattleNetTicketLifetime];
+}
++ (NSArray<NSString *> *)handOffForProduct:(NSString *)product domain:(NSString *)domain clearAfter:(NSTimeInterval)seconds {
+    @synchronized (Lock()) {
+        if (![self argumentsForProduct:product].count) return @[];
         NSString *ticket=heldTicket, *region=heldRegion, *locale=heldLocale;
         // Single use: the in-memory copy is gone whether or not the write succeeds.
         DropTicketLocked();
@@ -252,7 +252,7 @@ static void ClearHandOffLocked(void) {
         watcher=timer;
         dispatch_resume(timer);
     }
-    WKLog("battle-login", @"handoff written: launching Forever once");
-    return @[@"-launcherlogin",@"-uid",@"wowf"];
+    WKLog("battle-login", @"handoff written: launching %@ once",product);
+    return @[@"-launcherlogin",@"-uid",product];
 }
 @end

@@ -18,7 +18,7 @@ APP=build/touch-gamepad-fixture/TouchGamepad.app
 mkdir -p "$APP"
 # The app's own language tables, as the app ships them: the gamepad's settings panel is
 # WolkaraForever's interface even though it is compiled into a compatibility library.
-for LANGUAGE in en de; do
+for LANGUAGE in en de zh-Hans; do
     mkdir -p "$APP/$LANGUAGE.lproj"
     cp "launcher/App/$LANGUAGE.lproj/Localizable.strings" "$APP/$LANGUAGE.lproj/"
 done

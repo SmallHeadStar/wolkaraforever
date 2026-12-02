@@ -1561,7 +1561,7 @@ static NSString *AKAudioStateDescription(void) {
     // An experimental browser result is held only until this exact launch point.
     // Development argument overrides never receive it.
     if (guestArgumentsOverridden) [TKBattleNetSession clear];
-    else [launchArguments addObjectsFromArray:[TKBattleNetSession handOffForProfile:app.profile]];
+    else [launchArguments addObjectsFromArray:[TKBattleNetSession handOffForProduct:[self.wowController browserLoginProductForApp:app]]];
     const char *argv[64]; size_t argc=0;
     for (NSString *argument in launchArguments) if (argc<64) { argv[argc++]=argument.UTF8String; fprintf(log,"[host] argument %s\n",argument.UTF8String); }
     ng_set_arguments(argv,argc);
