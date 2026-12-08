@@ -40,7 +40,7 @@ void __basic_string_common<true>::__throw_out_of_range() const { std::__throw_ou
 // Define legacy ABI functions
 // ---------------------------
 
-#if _LIBCPP_AVAILABILITY_MINIMUM_HEADER_VERSION < 21
+#if _LIBCPP_VERSION >= 220000 && _LIBCPP_AVAILABILITY_MINIMUM_HEADER_VERSION < 21
 
 // This initializes the string with [__s, __s + __sz), but capacity() == __reserve. Assumes that __reserve >= __sz.
 template <class _CharT, class _Traits, class _Allocator>
