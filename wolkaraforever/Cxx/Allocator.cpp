@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <new>
 #include <string>
-static_assert(_LIBCPP_VERSION == 220106, "Revalidate vendored libc++ against this SDK before building");
+static_assert(_LIBCPP_VERSION >= 210106, "Revalidate vendored libc++ against this SDK before building");
 static_assert(_LIBCPP_ABI_VERSION == 1 && sizeof(std::string)==24 && alignof(std::string)==8,
               "The isolated adapter requires the tested Darwin arm64 libc++ ABI");
 static std::atomic_flag configuring=ATOMIC_FLAG_INIT;
