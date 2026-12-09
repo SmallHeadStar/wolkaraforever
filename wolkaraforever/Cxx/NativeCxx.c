@@ -30,7 +30,7 @@ bool wk_cxx_prepare(WKNativeCxx *state,const GuestLinkSet *set,const char *modul
     const struct WKOwnedCxxAPI *(*get_api)(void)=dlsym(state->handle,"WKGetOwnedCxxAPI");
     if(!get_api)return fail(error,size,"isolated C++ adapter API is missing");
     const struct WKOwnedCxxAPI *api=get_api();
-    if(!api || api->version!=1 || api->libcxx_version!=220106 || api->string_size!=24 || api->string_alignment!=8 ||
+    if(!api || api->version!=1 || api->libcxx_version<210106 || api->string_size!=24 || api->string_alignment!=8 ||
        !api->configure || !api->lookup || !api->counts)
         return fail(error,size,"isolated C++ adapter ABI does not match");
     if(!api->configure((WKCppAllocate)(uintptr_t)allocate,(WKCppRelease)(uintptr_t)release,observer))
