@@ -91,3 +91,13 @@ Keep the application installed. Use **Settings → Diagnostics and logs** and th
 reproduction steps and approximate time. Report fork-specific issues in
 [this repository](https://github.com/icechriszen/wolkaraforever/issues). Do not share
 account details, callbacks, tickets, signing or pairing files.
+
+## Shader-library cache under memory pressure
+
+On the first iOS memory warning, the experimental adapter drops its own cached
+Metal library references and uses smaller cache limits for the remainder of that
+process. The game can still retain a live library, and disk caches and game files
+are not removed. The diagnostic log records the process footprint before the
+trim, immediately afterward and one second later. These are process-wide readings,
+not bytes attributable solely to Metal. A lower high-water mark and a stable city
+entry must be measured on the device; rebuilding a library may briefly stutter.

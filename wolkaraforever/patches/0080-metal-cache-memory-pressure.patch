@@ -1,0 +1,68 @@
+# Bound native shader-library retention after the first iOS memory warning.
+# Clearing these cache references never purges game-owned or on-disk objects.
+--- a/translation/Metal/Devices.m
++++ b/translation/Metal/Devices.m
+@@ -7,6 +7,7 @@
+ #import <objc/message.h>
+ #import <CommonCrypto/CommonDigest.h>
+ #import <UIKit/UIKit.h>
++#include <mach/mach.h>
+ #include <stdatomic.h>
+ static atomic_uint shaderWaiters;
+ bool AKShaderWaitPending(void) { return atomic_load(&shaderWaiters)>0; }
+@@ -61,14 +62,49 @@
+ static NSUInteger previousNumber(id self,SEL selector) { (void)self; (void)selector; return 1; }
+ typedef id<MTLLibrary> (*LibraryLoader)(id,SEL,dispatch_data_t,NSError *__autoreleasing *) __attribute__((ns_returns_retained));
+ static LibraryLoader originalLibraryLoader;
++// Process-only experiment: retain the normal cache until iOS first reports pressure.
++// This never removes on-disk libraries or releases a reference owned by the game.
++static unsigned long long WKShaderPressureFootprint(void) {
++    task_vm_info_data_t info = {0};
++    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
++    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) != KERN_SUCCESS ||
++        count < TASK_VM_INFO_REV1_COUNT) return 0;
++    return (unsigned long long)info.phys_footprint;
++}
+ static NSCache<NSString *,id<MTLLibrary>> *libraryCache(id<MTLDevice> device) {
+-    static NSMapTable *devices; static dispatch_once_t once;
+-    dispatch_once(&once,^{ devices=[NSMapTable weakToStrongObjectsMapTable]; });
++    static NSMapTable *devices;
++    static dispatch_once_t once;
++    static BOOL lowMemory; // protected by @synchronized(devices)
++    dispatch_once(&once, ^{
++        devices = [NSMapTable weakToStrongObjectsMapTable];
++        [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
++            object:nil queue:nil usingBlock:^(__unused NSNotification *note) {
++                NSArray *caches;
++                @synchronized(devices) {
++                    if (lowMemory) return;
++                    lowMemory = YES;
++                    caches = [[devices objectEnumerator] allObjects];
++                }
++                unsigned long long before = WKShaderPressureFootprint();
++                for (NSCache *cache in caches) {
++                    cache.countLimit = 64;
++                    cache.totalCostLimit = 8 * 1024 * 1024;
++                    [cache removeAllObjects];
++                }
++                AKLog(@"shader-pressure experiment: footprint-before=%llu footprint-after=%llu caches=%lu",
++                      before, WKShaderPressureFootprint(), (unsigned long)caches.count);
++                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC),
++                    dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
++                        AKLog(@"shader-pressure experiment: footprint-after-1s=%llu", WKShaderPressureFootprint());
++                    });
++            }];
++    });
+     @synchronized(devices) {
+-        NSCache *cache=[devices objectForKey:device];
+-        if(!cache) {
+-            cache=[NSCache new]; cache.countLimit=1024;
+-            cache.totalCostLimit=64*1024*1024;
++        NSCache *cache = [devices objectForKey:device];
++        if (!cache) {
++            cache = [NSCache new];
++            cache.countLimit = lowMemory ? 64 : 1024;
++            cache.totalCostLimit = (lowMemory ? 8 : 64) * 1024 * 1024;
+             [devices setObject:cache forKey:device];
+         }
+         return cache;
