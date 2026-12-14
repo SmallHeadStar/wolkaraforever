@@ -1,0 +1,384 @@
+# Report honest process memory limits (sysctl/sysconf/host_info/NSProcessInfo)
+# and cap Metal recommendedMaxWorkingSetSize based on the iOS Jetsam ceiling.
+diff --git a/runtime/NativeGuest.m b/runtime/NativeGuest.m
+index e6631ee..f7b35af 100644
+--- a/runtime/NativeGuest.m
++++ b/runtime/NativeGuest.m
+@@ -57,6 +57,9 @@ static NativeCodeMemory local_quarantine;
+ #include <stdatomic.h>
+ #include <sys/stat.h>
+ #include <mach/mach_time.h>
++#if TARGET_OS_IPHONE
++#include <os/proc.h>
++#endif
+ static atomic_bool initialization_attempted;
+ static unsigned software_cpu_limit;
+ // One line per initializer is tracing, not operation: the client records more than thirteen
+@@ -449,6 +452,44 @@ static NSArray<NSString *> *guest_process_arguments(id receiver,SEL selector) {
+     }
+     return original_arguments(receiver,selector);
+ }
++static uint64_t process_jetsam_ceiling(void) {
++#if TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++    task_vm_info_data_t vm={0};
++    mach_msg_type_number_t count=TASK_VM_INFO_COUNT;
++    uint64_t footprint=0;
++    if(task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&vm,&count)==KERN_SUCCESS &&
++       count>=TASK_VM_INFO_REV1_COUNT) {
++        footprint=(uint64_t)vm.phys_footprint;
++    }
++    uint64_t available=(uint64_t)os_proc_available_memory();
++    if(!available) return 0;
++    return footprint+available;
++#else
++    return 0;
++#endif
++}
++static uint64_t guest_jetsam_ceiling_bytes;
++static uint64_t guest_memory_cap_bytes(void) {
++    static uint64_t cap;
++    static dispatch_once_t once;
++    dispatch_once(&once,^{
++        guest_jetsam_ceiling_bytes=process_jetsam_ceiling();
++        cap=ng_process_memory_cap(guest_jetsam_ceiling_bytes);
++    });
++    return cap;
++}
++static unsigned long long (*original_physical_memory)(id,SEL);
++static unsigned long long guest_physical_memory(id receiver,SEL selector) {
++    unsigned long long value=original_physical_memory ? original_physical_memory(receiver,selector) : 0;
++    uint64_t cap=guest_memory_cap_bytes();
++    if(cap && value>cap) {
++        log_once("[native] guest memory query NSProcessInfo.physicalMemory capped %llu -> %llu bytes (%.2f -> %.2f GiB)\n",
++                 value,(unsigned long long)cap,
++                 (double)value/(1024.0*1024.0*1024.0),(double)cap/(1024.0*1024.0*1024.0));
++        return cap;
++    }
++    return value;
++}
+ static NSBundle *(*original_main_bundle)(id,SEL);
+ static NSBundle *guest_main_bundle(id receiver, SEL selector) {
+     if (guest_bundle && inside(__builtin_return_address(0),1)) return guest_bundle;
+@@ -851,6 +892,7 @@ static ssize_t guest_recvfrom(int, void *, size_t, int, struct sockaddr *, sockl
+ static int guest_sysctlbyname(const char *, void *, size_t *, void *, size_t);
+ static int guest_sysctl(int *, u_int, void *, size_t *, void *, size_t);
+ static long guest_sysconf(int);
++static kern_return_t guest_host_info(host_t, host_flavor_t, host_info_t, mach_msg_type_number_t *);
+ static int guest_uname(struct utsname *);
+ static int guest_gethostname(char *, size_t);
+ static char *guest_realpath(const char *, char *);
+@@ -966,6 +1008,7 @@ static void *hook(const char *name) {
+     }
+     HOOK("sysctlbyname",guest_sysctlbyname);
+     HOOK("sysctl",guest_sysctl); HOOK("sysconf",guest_sysconf);
++    HOOK("host_info",guest_host_info);
+     HOOK("pthread_jit_write_protect_np",guest_jit_protect); HOOK("__clear_cache",guest_clear_cache);
+ #undef HOOK
+     return NULL;
+@@ -1391,6 +1434,12 @@ static int guest_sysctlbyname(const char *name, void *oldp, size_t *oldlenp, voi
+     if(!result && gsv_enabled() && oldlenp && !newp && !newlen &&
+        ng_limit_cpu_answer(name,oldp,*oldlenp,software_cpu_limit))
+         log_once("[software-vm] guest CPU topology query %s capped at %u\n",name,software_cpu_limit);
++    uint64_t prev_mem=0, mem_cap=guest_memory_cap_bytes();
++    if(!result && oldlenp && !newp && !newlen &&
++       ng_limit_memory_answer(name,oldp,*oldlenp,mem_cap,&prev_mem))
++        log_once("[native] guest memory query sysctlbyname(%s) capped %llu -> %llu bytes (%.2f -> %.2f GiB)\n",
++                 name,(unsigned long long)prev_mem,(unsigned long long)mem_cap,
++                 (double)prev_mem/(1024.0*1024.0*1024.0),(double)mem_cap/(1024.0*1024.0*1024.0));
+     if (result && name && !strcmp(name,"machdep.cpu.brand_string") && oldp && oldlenp && !newp) {
+         const char *chip=guest_chip_name();
+         size_t need=strlen(chip)+1;
+@@ -1419,6 +1468,7 @@ static int guest_sysctlbyname(const char *name, void *oldp, size_t *oldlenp, voi
+         }
+         log_once("[native] [t%u] sysctlbyname(%s) -> %d errno=%d %s\n",trace_tid(),name,result,result?code:0,shown);
+     }
++    errno=code;
+     return result;
+ }
+ static int guest_sysctl(int *name,u_int count,void *oldp,size_t *oldlenp,void *newp,size_t newlen) {
+@@ -1427,6 +1477,13 @@ static int guest_sysctl(int *name,u_int count,void *oldp,size_t *oldlenp,void *n
+     if(!result && gsv_enabled() && oldlenp && !newp && !newlen &&
+        ng_limit_cpu_answer(cpu,oldp,*oldlenp,software_cpu_limit))
+         log_once("[software-vm] guest numeric CPU topology query %s capped at %u\n",cpu,software_cpu_limit);
++    const char *mem=result ? NULL : ng_memory_mib_name(name,count);
++    uint64_t prev_mem=0, mem_cap=guest_memory_cap_bytes();
++    if(!result && mem && oldlenp && !newp && !newlen &&
++       ng_limit_memory_answer(mem,oldp,*oldlenp,mem_cap,&prev_mem))
++        log_once("[native] guest memory query sysctl(%s) capped %llu -> %llu bytes (%.2f -> %.2f GiB)\n",
++                 mem,(unsigned long long)prev_mem,(unsigned long long)mem_cap,
++                 (double)prev_mem/(1024.0*1024.0*1024.0),(double)mem_cap/(1024.0*1024.0*1024.0));
+     if(trace_guest && cpu) {
+         int value=0;
+         if(!result && oldp && oldlenp && *oldlenp==sizeof value) memcpy(&value,oldp,sizeof value);
+@@ -1437,10 +1494,32 @@ static int guest_sysctl(int *name,u_int count,void *oldp,size_t *oldlenp,void *n
+ static long guest_sysconf(int name) {
+     long value=sysconf(name);int saved=errno;
+     if(gsv_enabled()) value=ng_limit_cpu_sysconf(name,value,software_cpu_limit);
++    long capped=ng_limit_memory_sysconf(name,value,guest_memory_cap_bytes(),(long)getpagesize());
++    if(capped!=value) {
++        log_once("[native] guest memory query sysconf(_SC_PHYS_PAGES) capped %ld -> %ld pages\n",value,capped);
++        value=capped;
++    }
+     if(trace_guest && (name==_SC_NPROCESSORS_CONF || name==_SC_NPROCESSORS_ONLN))
+         log_once("[native] [t%u] sysconf(%d) -> %ld\n",trace_tid(),name,value);
+     errno=saved;return value;
+ }
++static kern_return_t guest_host_info(host_t host,host_flavor_t flavor,host_info_t info,mach_msg_type_number_t *count) {
++    kern_return_t kr=host_info(host,flavor,info,count);
++    if(kr==KERN_SUCCESS && flavor==HOST_BASIC_INFO && info && count && *count>=HOST_BASIC_INFO_COUNT) {
++        uint64_t cap=guest_memory_cap_bytes();
++        if(cap) {
++            host_basic_info_t basic=(host_basic_info_t)info;
++            if(basic->max_mem>cap) {
++                uint64_t prev=basic->max_mem;
++                basic->max_mem=cap;
++                log_once("[native] guest memory query host_info(HOST_BASIC_INFO) capped %llu -> %llu bytes (%.2f -> %.2f GiB)\n",
++                         (unsigned long long)prev,(unsigned long long)cap,
++                         (double)prev/(1024.0*1024.0*1024.0),(double)cap/(1024.0*1024.0*1024.0));
++            }
++        }
++    }
++    return kr;
++}
+ static int guest_uname(struct utsname *u) {
+     int result=uname(u);
+     if (trace_guest && !result) log_once("[native] [t%u] uname() -> %s %s %s\n",trace_tid(),u->sysname,u->release,u->machine);
+@@ -1765,6 +1844,16 @@ bool ng_initialize(const char *path, const char *frameworks, const char *library
+     guest_arguments=process_arguments;
+     Method arguments_method=class_getInstanceMethod(NSProcessInfo.class,@selector(arguments));
+     original_arguments=(void *)method_setImplementation(arguments_method,(IMP)guest_process_arguments);
++    Method memory_method=class_getInstanceMethod(NSProcessInfo.class,@selector(physicalMemory));
++    if (memory_method)
++        original_physical_memory=(void *)method_setImplementation(memory_method,(IMP)guest_physical_memory);
++    uint64_t mem_cap=guest_memory_cap_bytes();
++    if (mem_cap) {
++        LOG("[native] process memory cap=%llu bytes (%.2f GiB; jetsam_ceiling=%llu bytes / %.2f GiB)\n",
++            (unsigned long long)mem_cap,(double)mem_cap/(1024.0*1024.0*1024.0),
++            (unsigned long long)guest_jetsam_ceiling_bytes,
++            (double)guest_jetsam_ceiling_bytes/(1024.0*1024.0*1024.0));
++    }
+     previous_exception_preprocessor=objc_setExceptionPreprocessor(log_exception);
+     if (full_startup) {
+         NSString *bundle_path=[[[@(path) stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
+diff --git a/runtime/NativeGuestPolicy.h b/runtime/NativeGuestPolicy.h
+index 7bb9217..67b6a43 100644
+--- a/runtime/NativeGuestPolicy.h
++++ b/runtime/NativeGuestPolicy.h
+@@ -3,6 +3,7 @@
+ // on the Mac without a device or a debugger.
+ #include <stdbool.h>
+ #include <stddef.h>
++#include <stdint.h>
+ #include <string.h>
+ #include <sys/sysctl.h>
+ #include <unistd.h>
+@@ -33,6 +34,63 @@ static inline long ng_limit_cpu_sysconf(int name,long value,unsigned limit) {
+     return (unsigned long)value>limit ? (long)limit : value;
+ }
+ 
++// Honest system-memory cap for a process subject to an iOS Jetsam ceiling.
++// Reserves 1 GiB below the rounded Jetsam ceiling for host/runtime overhead so
++// desktop guests evict caches before Jetsam kills the process, while keeping a
++// 4 GiB floor so games do not refuse launch. Returns 0 when no cap applies.
++static inline uint64_t ng_process_memory_cap(uint64_t jetsam_ceiling) {
++    if (!jetsam_ceiling) return 0;
++    const uint64_t step = 256ULL * 1024ULL * 1024ULL;
++    const uint64_t reserve = 1024ULL * 1024ULL * 1024ULL;
++    const uint64_t floor_bytes = 4ULL * 1024ULL * 1024ULL * 1024ULL;
++    uint64_t rounded = ((jetsam_ceiling + step / 2) / step) * step;
++    if (rounded <= reserve) return floor_bytes;
++    uint64_t budget = rounded - reserve;
++    return budget < floor_bytes ? floor_bytes : budget;
++}
++
++// Cap a successful native sysctl/sysctlbyname memory-size result; never increase it.
++static inline bool ng_limit_memory_answer(const char *name, void *answer, size_t size,
++                                          uint64_t cap, uint64_t *previous) {
++    if (!cap || !name || !answer) return false;
++    if (!strcmp(name, "hw.memsize") || !strcmp(name, "hw.memsize_usable")) {
++        if (size != sizeof(uint64_t)) return false;
++        uint64_t value = 0;
++        memcpy(&value, answer, sizeof value);
++        if (value <= cap) return false;
++        if (previous) *previous = value;
++        memcpy(answer, &cap, sizeof cap);
++        return true;
++    }
++    if (!strcmp(name, "hw.physmem") || !strcmp(name, "hw.usermem")) {
++        if (size != sizeof(uint32_t)) return false;
++        uint32_t value = 0;
++        memcpy(&value, answer, sizeof value);
++        uint64_t cap32 = cap > UINT32_MAX ? UINT32_MAX : cap;
++        if ((uint64_t)value <= cap32) return false;
++        if (previous) *previous = value;
++        uint32_t clamped = (uint32_t)cap32;
++        memcpy(answer, &clamped, sizeof clamped);
++        return true;
++    }
++    return false;
++}
++
++static inline const char *ng_memory_mib_name(const int *name, unsigned count) {
++    if (!name || count != 2 || name[0] != CTL_HW) return NULL;
++    if (name[1] == HW_MEMSIZE) return "hw.memsize";
++    if (name[1] == HW_PHYSMEM) return "hw.physmem";
++    if (name[1] == HW_USERMEM) return "hw.usermem";
++    return NULL;
++}
++
++static inline long ng_limit_memory_sysconf(int name, long value, uint64_t cap, long page_size) {
++    if (!cap || value <= 0 || page_size <= 0 || name != _SC_PHYS_PAGES) return value;
++    uint64_t max_pages = cap / (uint64_t)page_size;
++    if ((uint64_t)value <= max_pages) return value;
++    return (long)max_pages;
++}
++
+ // An import nothing provides becomes a logged stub only where no build-time
+ // analysis covered it: in a generic build (no library map), or for a carried
+ // library's imports, which a build covers only for the libraries classify.py
+diff --git a/tests/test_native_policy.c b/tests/test_native_policy.c
+index 8d07031..b3b5542 100644
+--- a/tests/test_native_policy.c
++++ b/tests/test_native_policy.c
+@@ -61,6 +61,40 @@ int main(void) {
+     assert(!ng_expand("${CodePool}", "${CodePool}", "0123456789", out, 8) && !out[0]);
+     assert(!ng_expand("${CodePo", "${CodePool}", "x", out, sizeof out) && !strcmp(out, "${CodePo"));
+     assert(!ng_expand("", "${CodePool}", "x", out, sizeof out) && !out[0]);
++
++    // Honest process memory cap for Jetsam-constrained devices.
++    const uint64_t GiB = 1024ULL * 1024ULL * 1024ULL;
++    const uint64_t MiB = 1024ULL * 1024ULL;
++    assert(ng_process_memory_cap(0) == 0);
++    assert(ng_process_memory_cap(6ULL * GiB) == 5ULL * GiB);
++    assert(ng_process_memory_cap(6ULL * GiB - 64ULL * MiB) == 5ULL * GiB);
++    assert(ng_process_memory_cap(6ULL * GiB + 64ULL * MiB) == 5ULL * GiB);
++    assert(ng_process_memory_cap(4ULL * GiB + 512ULL * MiB) == 4ULL * GiB);
++    assert(ng_process_memory_cap(12ULL * GiB) == 11ULL * GiB);
++
++    uint64_t mem64 = 12ULL * GiB, prev = 0;
++    assert(ng_limit_memory_answer("hw.memsize", &mem64, sizeof mem64, 5ULL * GiB, &prev));
++    assert(mem64 == 5ULL * GiB && prev == 12ULL * GiB);
++    assert(!ng_limit_memory_answer("hw.memsize", &mem64, sizeof mem64, 5ULL * GiB, &prev));
++    mem64 = 12ULL * GiB; prev = 0;
++    assert(ng_limit_memory_answer("hw.memsize_usable", &mem64, sizeof mem64, 5ULL * GiB, &prev));
++    assert(mem64 == 5ULL * GiB && prev == 12ULL * GiB);
++    assert(!ng_limit_memory_answer("hw.memsize", &mem64, sizeof(uint32_t), 4ULL * GiB, &prev));
++    assert(!ng_limit_memory_answer("hw.ncpu", &mem64, sizeof mem64, 4ULL * GiB, &prev));
++    assert(!ng_limit_memory_answer("hw.memsize", &mem64, sizeof mem64, 0, &prev));
++
++    int mem_mib[] = {CTL_HW, HW_MEMSIZE};
++    assert(!strcmp(ng_memory_mib_name(mem_mib, 2), "hw.memsize"));
++    mem_mib[1] = HW_PHYSMEM; assert(!strcmp(ng_memory_mib_name(mem_mib, 2), "hw.physmem"));
++    mem_mib[1] = HW_USERMEM; assert(!strcmp(ng_memory_mib_name(mem_mib, 2), "hw.usermem"));
++    mem_mib[1] = HW_NCPU; assert(!ng_memory_mib_name(mem_mib, 2));
++    assert(!ng_memory_mib_name(NULL, 2) && !ng_memory_mib_name(mem_mib, 1));
++
++    assert(ng_limit_memory_sysconf(_SC_PHYS_PAGES, 747000, 5ULL * GiB, 16384) == (long)((5ULL * GiB) / 16384));
++    assert(ng_limit_memory_sysconf(_SC_PHYS_PAGES, 200000, 5ULL * GiB, 16384) == 200000);
++    assert(ng_limit_memory_sysconf(_SC_PHYS_PAGES, 747000, 0, 16384) == 747000);
++    assert(ng_limit_memory_sysconf(_SC_PAGESIZE, 747000, 5ULL * GiB, 16384) == 747000);
++
+     puts("PASS: runtime stubs only where no build-time analysis covered an import; reserved arena taken, refused or given back;"
+-         " environment placeholders expanded");
++         " environment placeholders expanded; process memory cap policy verified");
+ }
+diff --git a/translation/Metal/Devices.m b/translation/Metal/Devices.m
+index aba85a9..6436640 100644
+--- a/translation/Metal/Devices.m
++++ b/translation/Metal/Devices.m
+@@ -7,6 +7,11 @@
+ #import <objc/message.h>
+ #import <CommonCrypto/CommonDigest.h>
+ #import <UIKit/UIKit.h>
++#include <TargetConditionals.h>
++#include <mach/mach.h>
++#if TARGET_OS_IPHONE
++#include <os/proc.h>
++#endif
+ #include <stdatomic.h>
+ static atomic_uint shaderWaiters;
+ bool AKShaderWaitPending(void) { return atomic_load(&shaderWaiters)>0; }
+@@ -183,6 +188,61 @@ static id<MTLLibrary> loadLibrary(id receiver,SEL selector,dispatch_data_t data,
+     }
+     return library;
+ }
++typedef uint64_t (*WorkingSetSizeGetter)(id,SEL);
++static WorkingSetSizeGetter originalRecommendedMaxWorkingSetSize;
++static uint64_t metalJetsamCeiling;
++static uint64_t metalWorkingSetCap;
++static uint64_t processJetsamCeiling(void) {
++#if TARGET_OS_IPHONE && !TARGET_OS_SIMULATOR
++    task_vm_info_data_t info={0};
++    mach_msg_type_number_t count=TASK_VM_INFO_COUNT;
++    uint64_t footprint=0;
++    if(task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&info,&count)==KERN_SUCCESS &&
++       count>=TASK_VM_INFO_REV1_COUNT) {
++        footprint=(uint64_t)info.phys_footprint;
++    }
++    uint64_t available=(uint64_t)os_proc_available_memory();
++    if(!available) return 0;
++    return footprint+available;
++#else
++    return 0;
++#endif
++}
++static uint64_t gpuWorkingSetCapForCeiling(uint64_t ceiling) {
++    if(!ceiling) return 0;
++    // Allocate ~41.7% (5/12) of the rounded process Jetsam ceiling to GPU working set
++    // (2.50 GiB on a 6.00 GiB Jetsam device), leaving room for CPU heap and arena.
++    const uint64_t step=256ULL*1024ULL*1024ULL;
++    const uint64_t floorBytes=1536ULL*1024ULL*1024ULL;
++    uint64_t rounded=((ceiling+step/2)/step)*step;
++    uint64_t target=(rounded*5ULL)/12ULL;
++    target=((target+step/2)/step)*step;
++    return target<floorBytes ? floorBytes : target;
++}
++static uint64_t cappedRecommendedMaxWorkingSetSize(id self,SEL selector) {
++    uint64_t nativeSize=originalRecommendedMaxWorkingSetSize
++        ? originalRecommendedMaxWorkingSetSize(self,selector) : 0;
++    uint64_t cap=metalWorkingSetCap;
++    uint64_t effective=(cap && nativeSize>cap) ? cap : nativeSize;
++    static dispatch_once_t logged;
++    dispatch_once(&logged,^{
++        NSString *name=[self respondsToSelector:@selector(name)] ? [(id<MTLDevice>)self name] : @"unknown";
++        if(effective<nativeSize) {
++            AKLog(@"Metal device %@: recommendedMaxWorkingSetSize capped %llu -> %llu bytes (%.2f GiB -> %.2f GiB; jetsam ceiling %.2f GiB)",
++                  name,(unsigned long long)nativeSize,(unsigned long long)effective,
++                  (double)nativeSize/(1024.0*1024.0*1024.0),
++                  (double)effective/(1024.0*1024.0*1024.0),
++                  (double)metalJetsamCeiling/(1024.0*1024.0*1024.0));
++        } else {
++            AKLog(@"Metal device %@: recommendedMaxWorkingSetSize unchanged %llu bytes (%.2f GiB; cap %.2f GiB; jetsam ceiling %.2f GiB)",
++                  name,(unsigned long long)nativeSize,
++                  (double)nativeSize/(1024.0*1024.0*1024.0),
++                  (double)cap/(1024.0*1024.0*1024.0),
++                  (double)metalJetsamCeiling/(1024.0*1024.0*1024.0));
++        }
++    });
++    return effective;
++}
+ extern void AKInstallMetalPresentationDiagnostics(id<MTLDevice> device);
+ extern void AKInstallManagedStorage(Class device);   // opt-in; see ManagedStorage.m
+ extern void AKInstallBCTextureFallback(id<MTLDevice> device);   // GPUs without BC; see BCTextures.m
+@@ -196,6 +256,21 @@ static void addDesktopProperties(id<MTLDevice> device) {
+         Method method=class_getInstanceMethod(cls,selector);
+         originalLibraryLoader=(LibraryLoader)method_getImplementation(method);
+         class_replaceMethod(cls,selector,(IMP)captureLibrary,method_getTypeEncoding(method));
++        metalJetsamCeiling=processJetsamCeiling();
++        metalWorkingSetCap=gpuWorkingSetCapForCeiling(metalJetsamCeiling);
++        SEL workingSetSelector=@selector(recommendedMaxWorkingSetSize);
++        Method workingSetMethod=class_getInstanceMethod(cls,workingSetSelector);
++        if(workingSetMethod) {
++            originalRecommendedMaxWorkingSetSize=(WorkingSetSizeGetter)method_getImplementation(workingSetMethod);
++            class_replaceMethod(cls,workingSetSelector,(IMP)cappedRecommendedMaxWorkingSetSize,method_getTypeEncoding(workingSetMethod));
++            AKLog(@"Metal device %@: installed recommendedMaxWorkingSetSize hook (class=%s, cap=%.2f GiB, jetsam=%.2f GiB)",
++                  device.name,class_getName(cls),
++                  (double)metalWorkingSetCap/(1024.0*1024.0*1024.0),
++                  (double)metalJetsamCeiling/(1024.0*1024.0*1024.0));
++        } else {
++            AKLog(@"Metal device %@: recommendedMaxWorkingSetSize selector absent on class=%s",
++                  device.name,class_getName(cls));
++        }
+         AKInstallManagedStorage(cls);
+         AKInstallBCTextureFallback(device);
+         AKInstallMetalTrace(cls);

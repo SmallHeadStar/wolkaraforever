@@ -1,0 +1,91 @@
+# Cap pre-launch External JIT arena reservation at 256 MiB instead of 1 GiB
+# and mark the unused tail reusable once the image size is known.
+diff --git a/runtime/NativeCodeMemory.c b/runtime/NativeCodeMemory.c
+index f91064f..f129951 100644
+--- a/runtime/NativeCodeMemory.c
++++ b/runtime/NativeCodeMemory.c
+@@ -25,7 +25,7 @@ size_t nc_launch_limit(void) {
+     return limit - limit % page;
+ }
+ size_t nc_arena_limit(void) {
+-    size_t limit = NC_MAX_ARENA, available = nc_available_memory();
++    size_t limit = NC_MAX_RESERVATION, available = nc_available_memory();
+     // Twice for the alias, and the application allocates beside it.
+     if (available && available / 4 < limit) limit = available / 4;
+     size_t page = (size_t)getpagesize();
+diff --git a/runtime/NativeCodeMemory.h b/runtime/NativeCodeMemory.h
+index 02a73a9..23b6905 100644
+--- a/runtime/NativeCodeMemory.h
++++ b/runtime/NativeCodeMemory.h
+@@ -18,12 +18,16 @@ typedef struct {
+ typedef bool (*NCPublish)(void *executable, size_t size, void *context);
+ // A ceiling on any one arena, whatever the device allows.
+ #define NC_MAX_ARENA (1024u * 1024u * 1024u)
++// Upper bound for the pre-launch External JIT reservation: every page an enabler
++// prepares is dirtied before guest entry and billed to the process Jetsam footprint.
++// 256 MiB leaves >2x headroom over WoW Forever + carried dylibs while reclaiming ~768 MiB.
++#define NC_MAX_RESERVATION (256u * 1024u * 1024u)
+ // The largest arena a launch accepts now: the ceiling, or what the system says
+ // is left to this process if that is less. Page aligned.
+ size_t nc_launch_limit(void);
+ // What External JIT first asks an enabler for: a quarter of what is left (the
+ // writable alias and the application's own allocations count too), at most
+-// the ceiling. Page aligned.
++// NC_MAX_RESERVATION. Page aligned.
+ size_t nc_arena_limit(void);
+ // What the system says this process may still allocate.
+ size_t nc_available_memory(void);
+diff --git a/runtime/NativeGuest.m b/runtime/NativeGuest.m
+index 05a7b53..e6631ee 100644
+--- a/runtime/NativeGuest.m
++++ b/runtime/NativeGuest.m
+@@ -148,8 +148,10 @@ bool ng_reserve_arena(FILE *log) {
+     if (reserved_arena.published) return true;
+     if (atomic_load(&initialization_attempted) || !da_debugger_present()) return false;
+     // A script may refuse the largest; take what it gives, down to 64 MiB.
+-    size_t page=(size_t)getpagesize(), smallest=64u*1024u*1024u;
+-    for (size_t size=nc_arena_limit(); size; ) {
++    size_t page=(size_t)getpagesize(), smallest=64u*1024u*1024u, initial=nc_arena_limit();
++    if (log) fprintf(log,"[native] reserving external JIT arena limit=%zu (max=%u available=%zu)\n",
++                     initial,NC_MAX_RESERVATION,nc_available_memory());
++    for (size_t size=initial; size; ) {
+         if (da_request_arena(&reserved_arena,size,log) || size<=smallest) break;
+         size=size/2<smallest?smallest:size/2; size-=size%page;
+     }
+@@ -1888,6 +1890,24 @@ bool ng_initialize(const char *path, const char *frameworks, const char *library
+         // zero-fill must read as zero, and it does not beyond the image's extent.
+         memset(guest.arena.writable,0,total);
+         LOG("[native] enabler arena cleared for %zu bytes\n",total);
++        size_t used=(total+page_size-1)/page_size*page_size;
++        if (take_reserved && used<guest.arena.size) {
++            size_t unused=guest.arena.size-used;
++            int advise_rc=-1, advise_err=0;
++#ifdef MADV_FREE_REUSABLE
++            advise_rc=madvise((char *)guest.arena.writable+used,unused,MADV_FREE_REUSABLE);
++            advise_err=advise_rc?errno:0;
++            if (advise_rc && advise_err==EINVAL) {
++                advise_rc=madvise((char *)guest.arena.writable+used,unused,MADV_FREE);
++                advise_err=advise_rc?errno:0;
++            }
++#else
++            advise_rc=madvise((char *)guest.arena.writable+used,unused,MADV_FREE);
++            advise_err=advise_rc?errno:0;
++#endif
++            LOG("[native] external JIT arena tail madvise(%zu bytes, used=%zu of %zu) -> rc=%d errno=%d\n",
++                unused,used,guest.arena.size,advise_rc,advise_err);
++        }
+     }
+     // A protection change can be reported and not granted.
+     LOG("[native] arena protection %#x\n",hd_protection(guest.arena.executable));
+diff --git a/tests/test_native_memory.c b/tests/test_native_memory.c
+index b4e4004..67c3f88 100644
+--- a/tests/test_native_memory.c
++++ b/tests/test_native_memory.c
+@@ -128,6 +128,7 @@ int main(void) {
+     // launch compares with what the device has left (nc_launch_limit).
+     NativeCodeMemory large={0},spare={0};
+     size_t big=160u*1024u*1024u;
++    assert(nc_arena_limit()<=NC_MAX_RESERVATION);
+     assert(nc_arena_limit()<=nc_launch_limit() && nc_launch_limit()<=NC_MAX_ARENA);
+     assert(!(nc_arena_limit()%page) && !(nc_launch_limit()%page));
+     if(big<=nc_launch_limit()) {

@@ -1,0 +1,83 @@
+name: Memory-opt unsigned IPA (artifact only)
+
+on:
+  push:
+    branches: [feat/iphone-6gb-memory-opt]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify unsigned memopt IPA
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Inspect toolchain and install XcodeGen
+        run: |
+          xcodebuild -version
+          command -v xcodegen >/dev/null || brew install xcodegen
+
+      - name: Build unsigned External JIT IPA
+        run: wolkaraforever/tools/package_ipa.sh "$RUNNER_TEMP/wolkaraforever-cn-memopt.ipa"
+
+      - name: Run focused native memory & policy tests
+        run: |
+          set -euo pipefail
+          cd build/platform
+          mkdir -p build/memopt-tests
+          CC=(clang -Wall -Wextra -Werror -O2 -I runtime)
+          "${CC[@]}" runtime/NativeCodeMemory.c tests/test_native_memory.c -o build/memopt-tests/test_native_memory
+          build/memopt-tests/test_native_memory
+          "${CC[@]}" runtime/HostDiagnostics.c runtime/HostExecutionProbe.c runtime/NativeCodeMemory.c tests/test_host_diagnostics.c -o build/memopt-tests/test_host_diagnostics
+          build/memopt-tests/test_host_diagnostics
+          "${CC[@]}" runtime/DebuggerArena.c runtime/HostDiagnostics.c runtime/HostExecutionProbe.c runtime/NativeCodeMemory.c tests/test_debugger_arena.c -o build/memopt-tests/test_debugger_arena
+          build/memopt-tests/test_debugger_arena
+          "${CC[@]}" tests/test_native_policy.c -o build/memopt-tests/test_native_policy
+          build/memopt-tests/test_native_policy
+
+      - name: Verify unsigned IPA and inspect compiled binaries
+        run: |
+          set -euo pipefail
+          wolkaraforever/tools/verify_ipa.sh "$RUNNER_TEMP/wolkaraforever-cn-memopt.ipa" "$RUNNER_TEMP/verification.txt"
+          cat "$RUNNER_TEMP/verification.txt"
+          (cd "$RUNNER_TEMP" && shasum -a 256 wolkaraforever-cn-memopt.ipa | tee sha256.txt)
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          unzip -qq "$RUNNER_TEMP/wolkaraforever-cn-memopt.ipa" -d "$tmp"
+          app="$tmp/Payload/TolkaraDiagnostics.app"
+          strings "$app/TolkaraDiagnostics" | grep -F "reserving external JIT arena limit="
+          strings "$app/TolkaraDiagnostics" | grep -F "external JIT arena tail madvise("
+          strings "$app/TolkaraDiagnostics" | grep -F "process memory cap="
+          strings "$app/TolkaraDiagnostics" | grep -F "NSProcessInfo.physicalMemory capped"
+          strings "$app/TolkaraDiagnostics" | grep -F "host_info(HOST_BASIC_INFO) capped"
+          strings "$app/Frameworks/akMetal.dylib" | grep -F "installed recommendedMaxWorkingSetSize hook"
+          strings "$app/Frameworks/akMetal.dylib" | grep -F "recommendedMaxWorkingSetSize capped"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wolkaraforever-cn-memopt-ipa
+          path: |
+            ${{ runner.temp }}/wolkaraforever-cn-memopt.ipa
+            ${{ runner.temp }}/verification.txt
+            ${{ runner.temp }}/sha256.txt
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: memopt-build-logs
+          path: build/platform/logs/
+          retention-days: 3
+          if-no-files-found: ignore
